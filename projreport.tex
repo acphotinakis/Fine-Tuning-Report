@@ -20,12 +20,54 @@
 
 \title{Fine-tuning Specialized LLM’s Using Financial Data}
 
-\author{Andrew Maust, Andrew Photinakis, Maggie Birmingham, Joe Hess}
-\affiliation{
+\author{Andrew Maust}
+\affiliation{%
+  \department{Department of Computer Science}
   \institution{Rochester Institute of Technology}
+  \city{Rochester}
+  \state{New York}
+  \country{USA}
 }
+\email{<email>@rit.edu}
+
+\author{Andrew Photinakis}
+\affiliation{%
+  \department{Department of Computer Science}
+  \institution{Rochester Institute of Technology}
+  \city{Rochester}
+  \state{New York}
+  \country{USA}
+}
+\email{acp7795@rit.edu}
+
+\author{Maggie Birmingham}
+\affiliation{%
+  \department{Department of Computer Science}
+  \institution{Rochester Institute of Technology}
+  \city{Rochester}
+  \state{New York}
+  \country{USA}
+}
+\email{<email>@rit.edu}
+
+\author{Joe Hess}
+\affiliation{%
+  \department{Department of Computer Science}
+  \institution{Rochester Institute of Technology}
+  \city{Rochester}
+  \state{New York}
+  \country{USA}
+}
+\email{<email>@rit.edu}
 
 \begin{abstract}
+% =========================================================================
+% 1. Title & Abstract / Executive Summary (write last)
+% - Summarize the core question, models compared, headline result, and
+%   1-2 key takeaways.
+% - Replace this template guidance with 200-250 words, two paragraphs,
+%   third-person past tense, and no citations.
+% =========================================================================
   The abstract is a fancy way to saying {\bf Executive Summary.} It
   should preferably be two paragraphs that summarize your
   report. Abstracts are read independently from the rest of the report
@@ -40,7 +82,7 @@
   in the first person.
 
   Also, take credit for only what you did, not what others did!
-  
+
   {\bf Write the entire abstract in the third person and in past
     tense. It should typically be around 200-250 words.}
 \end{abstract}
@@ -52,103 +94,244 @@
 \maketitle
 
 
-\section{Overview}
-\label{motivation}
+\section{Introduction}
+\label{sec:intro}
+% =========================================================================
+% 2. Introduction (~1-1.5 pages)
+%   - Hook: Why finance is hard for general-purpose LLMs (jargon such as
+%     "basis points", "EBITDA", "guidance"; dense numbers; context
+%     sensitivity like "beat estimates" vs. "missed estimates").
+%   - Gap: Prior domain models used massive GPU clusters; little guidance
+%     exists for small teams/consumer hardware choosing between training a
+%     small model from scratch vs. LoRA/QLoRA adaptation.
+%   - Research Question: Under a consumer-hardware compute budget, how does
+%     a small financial transformer trained from scratch compare to
+%     general-purpose open models adapted with PEFT (quality, task
+%     accuracy, resource cost)?
+%   - Contributions: Reproducible pipeline (llm_flow), controlled
+%     data-fixed comparison, tokenizer-agnostic evaluation (bits per byte),
+%     and practical guidance for limited compute. (Frame around the
+%     question rather than final claims until results are complete.)
+% =========================================================================
 
-Use three or four paragraphs to present an overview of your project
-(in less than a page), its background, motivate your work, citing
-references here, and lay out the main goals of your project, briefly
-describing them. Don't write long paragraphs. Be clear.
-
-Provide a roadmap for the remaining sections of the paper. For
-example, you can state something like this:
-
-This report is organized as follows. Section~\ref{related work}
-discusses work done by others in this area. Section~\ref{design}
-presents a discussion of the design, architecture, and implementation
-issues we considered, along with any special aspects of our
-project. Section~\ref{analysis} presents an analysis of the project,
-along with lessons learned.  Section~\ref{legal considerations}
-discusses the legal considerations of the issues relevant to our
-project and section~\ref{ethical considerations} discusses the ethical
-considerations of the issues relevant to our
-project. Section~\ref{conclusions} presents the current state of the
-project, possible future work, and then concludes with a few final
-remarks.
-
-{\bf Note: This specific file is a generic template with some sections
-  may not be required. If you think section titles do not fit your
-  specific needs, set up an appointment with the instructor to get
-  permission before changing them.}
+% Roadmap (update prose as sections are finalized):
+% Section~\ref{sec:related-work} reviews background and related work.
+% Section~\ref{sec:data} describes the financial corpus and splits.
+% Section~\ref{sec:models} details the baseline, adapted, and custom scratch models.
+% Section~\ref{sec:training-setup} documents the consumer-hardware training setup.
+% Section~\ref{sec:eval-method} defines the evaluation tasks and metrics.
+% Section~\ref{sec:results} presents the empirical results, and
+% Section~\ref{sec:discussion} analyzes trade-offs and errors.
+% Section~\ref{sec:limitations-ethics} covers limitations, ethics, and future work,
+% and Section~\ref{sec:conclusion} concludes.
 
 
-\section{Related Work}
-\label{related work}
+\section{Background and Related Work}
+\label{sec:related-work}
+% =========================================================================
+% 3. Background and Related Work
+% Organized by theme; end each subsection with a tie-in to this study.
+% =========================================================================
+
+\subsection{Domain-Specific Financial Models}
+\label{subsec:domain-models}
 
 Specialized models are not a novel concept in the Financial industry, FinBERT~\cite{araci2019finbertfinancialsentimentanalysis} is one of the earliest and most widely used language model's specialized in financial text, applicable primarily to sentiment analysis. FinBERT was first conceptualized at the University of Amsterdam, when Araci hypothesized that a specialized pre-trained model could help solve the problem of general purpose models being unable to be used effectively for financial sentiment analysis due to the amount of specialized language and lack of labeled data in the financial domain. Araci's solution to this problem was a pretrained and fine-tuned version of the BERT (Bidirectional Encoder Representations from Transformers)~\cite{devlin2019bertpretrainingdeepbidirectional} model, trained on financial text and datasets. This model outperformed general language models across multiple metrics when evaluated against financial sentiment analysis datasets. FinBERT supports the conceptual idea that specialized models can be necessary for deeper domain understanding and perform better on domain specific tasks. However, FinBERT is an encoder-only model built for classification, leaving open whether these benefits carry over to decoder-only generative models.
 
 BloombergGPT is one of the prominent early examples of domain specialized generative large language model's. This is a 50 billion parameter model developed by Bloomberg researchers, trained on a variety of financial data. The primary training data set is a 362B token dataset of financial data split across websites, news, filings, press and proprietary Bloomberg data~\cite{wu2023bloomberggptlargelanguagemodel}. The researchers put BloombergGPT through a rigorous panel of tests, including benchmarks on reading co
 
+% Finish BloombergGPT paragraph, add FinGPT (open-source PEFT
+% alternative), and tie back to the build-vs-adapt question on consumer hardware.
 
-\section{Design and Implementation}
-\label{design}
+\subsection{Domain-Adaptive Pretraining}
+\label{subsec:dapt}
+% Cover Gururangan et al. (2020) "Don't Stop Pretraining" and tie back to
+% continued pretraining and adapter baselines.
 
-Use this section to describe the basic design, architecture, and
-implementation of your project. There should be block diagrams that
-describe the overall system architecure.
+\subsection{Parameter-Efficient Fine-Tuning}
+\label{subsec:peft}
+% Cover LoRA (Hu et al., 2021) and QLoRA (Dettmers et al., 2023) and tie
+% back to adapting Qwen 2.5, SmolLM2, and Pythia on consumer hardware.
 
-\section{Analysis}
-\label{analysis}
-Use this section to describe the analysis of your project that you
-conducted, and whether the results are meaningful or not.
+\subsection{Modern Small Transformer Building Blocks and Scaling}
+\label{subsec:transformer-blocks}
+% Cover RoPE, RMSNorm, grouped-query attention (GQA), and Kaplan/Chinchilla
+% scaling laws (explaining the ~51M scratch-model trade-offs).
 
-Also, discuss what all you learned from the project, especially what
-mistakes to avoid in the future.
+\subsection{Comparison Model Families}
+\label{subsec:comparison-families}
+% Short paragraph each on Pythia, SmolLM2, and Qwen 2.5.
 
-\section{Legal Considerations}
-\label{legal considerations}
-
-Use this section to discuss legal issues relevant to your project,
-especially relating aspects that are relevant to your project.
-
-Use the textbook and your readings to guide the legal aspects of your
-discussion. Look at the laws that have been passed in recent years,
-and look at legislation that is being proposed in the space covered by
-your project.
-
-Note. This section is not necessarily about what your project covered,
-but about what legal considerations apply to the overall space, its
-impact on society, and discussions that come out of in your research
-report.
-
-\section{Ethical Considerations}
-\label{ethical considerations}
+\subsection{Evaluating Language Models}
+\label{subsec:eval-lit}
+% Perplexity vs. bits per byte (normalizing across different tokenizers),
+% task-based evaluation (QA/extraction), and finance benchmarks (FinQA,
+% Financial PhraseBank, FiQA).
 
 
-Use this section to discuss ethical issues relevant to your topic.
+\section{Data: The Financial Corpus}
+\label{sec:data}
+% =========================================================================
+% 4. Data: The Financial Corpus
+% - Sources, corpus size (documents/tokens), time range, document types
+% - Preprocessing/cleaning, tokenization
+% - Time-based train/val/test splits (prevent look-ahead leakage; exclude
+%   frozen evaluation document hashes)
+% =========================================================================
 
-You must use the ACM Code to guide the ethical aspects of your
-discussion here~\cite{ACMCODE}. For each relevant section, identify
-the section, summarize the ethical issue, and then how it applies to
-your topic.
+All models are trained and adapted on subsets of the English \texttt{financial-english-source-corpus} (\texttt{alwaysgood/financial-english-source-corpus}), a 23-shard Parquet collection totaling $2{,}299{,}685$ pre-split documents and $317{,}266{,}595$ source tokens (measured with the Qwen3.5 tokenizer). The corpus combines six sources spanning multiple financial registers and general English: SEC 10-K filings from 1993--2024 ($1{,}612{,}868$ rows, $59.1$M tokens), Bloomberg financial news ($397{,}699$ rows, $236.7$M tokens), Motley Fool earnings-call transcripts ($129{,}827$ rows, $13.5$M tokens), FinSen financial sentiment texts ($27{,}520$ rows, $1.7$M tokens), the FIQA corpus ($31{,}771$ rows, $3.6$M tokens), and a $100{,}000$-row general-English anchor ($2.7$M tokens) from high-quality English sentences. Table~\ref{tab:corpus-composition} summarizes the full source distribution.
 
-Note. This section is not necessarily about what your project covered,
-but about what ethical considerations apply to the overall space, its
-impact on society, and discussions that come out of in your research
-report. Use this section to discuss ethical issues relevant to your project,
-especially relating aspects that are relevant to your project. Use the
-ACM Code to guide this discussion~\cite{ACMCODE}.
+\begin{table}[tb]
+  \centering
+  \caption{Composition of the source financial corpus (\texttt{alwaysgood/financial-english-source-corpus}, 23 Parquet shards).}
+  \label{tab:corpus-composition}
+  \begin{tabular}{lrr}
+    \toprule
+    Source Subset & Documents & Source Tokens \\
+    \midrule
+    SEC 10-K filings (1993--2024) & 1,612,868 & 59,113,367 \\
+    Bloomberg Financial News & 397,699 & 236,686,457 \\
+    Earnings-call transcripts & 129,827 & 13,479,273 \\
+    FinSen financial sentiment & 27,520 & 1,670,395 \\
+    FIQA corpus & 31,771 & 3,615,349 \\
+    High-quality English sentences & 100,000 & 2,701,754 \\
+    \midrule
+    Total & 2,299,685 & 317,266,595 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Preprocessing, Cleaning, and Tokenization}
+\label{subsec:preprocessing}
+
+Upstream, each source dataset was normalized to a common schema, filtered for boilerplate, table/exhibit fragments, and noise, and fuzzy-deduplicated with preference pairs excluded. Locally, \texttt{src/training\_data.py} applies deterministic text normalization (\texttt{normalize\_text}), truncates documents at $32{,}768$ characters (\texttt{max\_chars}), discards entries shorter than $80$ characters (\texttt{min\_chars}), and removes exact duplicates by normalized SHA-256 digest (\texttt{normalized\_hash}).
+
+Because scratch pretraining and open-weight PEFT models use different vocabularies, all models in an experiment share the exact same raw-text document sample (\texttt{sample.json}), while tokenization is performed per model family. Scratch runs export contiguous \texttt{uint32} token streams to HDF5 (\texttt{train.h5} and \texttt{val.h5}) with end-of-text (\texttt{eot\_token}) delimiters and SHA-256 provenance manifests (\texttt{data\_provenance.json}). PEFT runs retokenize the same documents using each base model's native \texttt{AutoTokenizer} and pack them into fixed $1{,}024$-token blocks.
+
+\subsection{Splits and Evaluation Isolation}
+\label{subsec:splits}
+
+Experiments are instantiated at three sample sizes (\texttt{configs/data/}): \texttt{small} ($3{,}000$ documents: $2{,}850$ train / $150$ validation), \texttt{medium} ($30{,}000$ documents: $28{,}500$ train / $1{,}500$ validation), and \texttt{large} ($300{,}000$ documents: $285{,}000$ train / $15{,}000$ validation). To prevent train/test leakage, \texttt{scripts/experiment.py} freezes the held-out evaluation suite (\texttt{suite.json} and \texttt{freeze.json}) \emph{before} sampling, and \texttt{evaluation\_exclusions} rejects any candidate document whose normalized SHA-256 hash appears in the active or legacy holdout suites. Remaining documents are shuffled deterministically (\texttt{seed=42}) with $5\%$ (\texttt{eval\_fraction=0.05}) reserved for validation. While SHA-256 exclusion prevents exact document leakage, sampling is randomized rather than strictly chronological across the 1993--2024 span, and near-duplicate cross-split leakage remains a limitation noted in Section~\ref{sec:limitations-ethics}.
 
 
-\section{Conclusions}
-\label{conclusions}
+\section{Models}
+\label{sec:models}
+% =========================================================================
+% 5. Models
+% - Zero-shot baselines (unadapted base models)
+% - Adapted open models (Qwen 2.5, SmolLM2, Pythia with LoRA/QLoRA +
+%   hyperparameters)
+% - Custom scratch model architecture (RoPE, RMSNorm, GQA, ~51M params)
+% - Summary table: model, parameter count, training method, compute/time
+% =========================================================================
 
-This section should be two or three paragraphs that describe the
-current status of your work and what else needs to be done.
+To evaluate whether domain-specific pretraining from scratch can compete with adapting general-purpose open models under constrained compute, we compare three groups of decoder-only causal language models on the same financial corpus: unadapted zero-shot baselines, parameter-efficiently adapted open models, and a custom transformer trained from scratch.
 
-Also, discuss what future directions of your work and present some
-final words to place your project in perspective.
+\subsection{Zero-Shot Baselines}
+\label{subsec:zeroshot-baselines}
 
+Each open-weight model is first evaluated without any domain adaptation (\texttt{quantization="none"}, \texttt{is\_trainable=False}) to establish a zero-shot baseline on both language-modeling quality and downstream financial tasks. We include four base checkpoints spanning 360M to 1.5B parameters: \texttt{EleutherAI/pythia-410m} (410M parameters), \texttt{HuggingFaceTB/SmolLM2-360M} (360M parameters), \texttt{Qwen/Qwen2.5-0.5B} (0.5B parameters), and \texttt{Qwen/Qwen2.5-1.5B} (1.5B parameters). Evaluating the unadapted checkpoints isolates the effect of continued financial pretraining from the knowledge already encoded during general pretraining. We also record an untrained scratch-model baseline to verify that scratch pretraining produces measurable learning beyond random initialization.
+
+\subsection{Adapted Open Models (LoRA and QLoRA)}
+\label{subsec:adapted-models}
+
+Rather than instruction-tuning, all four open-weight models undergo continued next-token pretraining on the financial corpus using parameter-efficient fine-tuning (PEFT). Adapters are attached via \texttt{LoraConfig} (\texttt{task\_type="CAUSAL\_LM"}, \texttt{lora\_dropout=0.05}, \texttt{bias="none"}) across both attention and feed-forward projections: \texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, \texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}, and \texttt{down\_proj} for the \texttt{qwen2} (Qwen2.5) and \texttt{llama} (SmolLM2) architectures, and \texttt{query\_key\_value}, \texttt{dense}, \texttt{dense\_h\_to\_4h}, and \texttt{dense\_4h\_to\_h} for the \texttt{gpt\_neox} (Pythia) architecture.
+
+For medium-scale experiments, all four adapted models use rank $r = 16$, scaling factor $\alpha = 32$, sequence block size $1024$, learning rate $1\times 10^{-4}$, gradient accumulation over $8$ steps, seed $42$, and a fixed budget of $100$ optimizer updates (micro-batch size $16$ for Qwen2.5-1.5B and $1$ for Qwen2.5-0.5B, Pythia-410M, and SmolLM2-360M). For large-scale experiments, the recipe increases adapter capacity to $r = 32$ and $\alpha = 64$ and trains for $1$ full epoch with micro-batch size $1$ and gradient accumulation $8$. To fit within consumer or single-GPU memory limits, Qwen2.5-1.5B sets \texttt{quantization="auto"}, enabling 4-bit NF4 double quantization (\texttt{BitsAndBytesConfig}) on CUDA while falling back to standard LoRA on Apple MPS and CPU; the smaller open models use standard unquantized LoRA (\texttt{quantization="none"}).
+
+\subsection{Custom Scratch Model Architecture}
+\label{subsec:scratch-model}
+
+The custom model (\texttt{ModernTransformer}, \texttt{arch="modern"}) is a decoder-only transformer built from scratch using modern small-LLM components: rotary position embeddings ($\text{RoPE}$, $\theta = 10{,}000$), root-mean-square layer normalization ($\text{RMSNorm}$, $\epsilon = 10^{-6}$) with pre-attention query-key normalization (\texttt{qk\_norm=True}), SwiGLU feed-forward layers with hidden width $\lceil \frac{8}{3} d_{\text{model}} \rceil_{64}$, tied input/output embeddings, and grouped-query attention ($\text{GQA}$, defaulting to $n_{\text{kv}} = n_{\text{head}}$ unless reduced). Across experiment scales, we instantiate three presets with a shared $512$-token evaluation context: \texttt{tiny} ($d_{\text{model}}=64$, $4$ heads, $2$ layers, vocabulary $4{,}096$; $369{,}024$ parameters), \texttt{13m} ($d_{\text{model}}=128$, $8$ heads, $1$ layer, vocabulary $50{,}304$; $6{,}652{,}320$ parameters), and \texttt{77m} ($d_{\text{model}}=512$, $8$ heads, $8$ layers, vocabulary $50{,}304$; $51{,}455{,}488$ parameters).
+
+\begin{table*}[tb]
+  \centering
+  \caption{Summary of models compared, parameter counts, training methods, and configured compute budgets. Wall-clock runtimes are omitted where local trainer logs are not archived.}
+  \label{tab:models-summary}
+  \begin{tabular}{lllp{5.2cm}}
+    \toprule
+    Model & Parameters & Training Method & Configured Budget / Notes \\
+    \midrule
+    Scratch (\texttt{tiny}) & 0.37M (369,024) & Pretrained from scratch & 1,500 steps, batch 32, ctx 512 (small) \\
+    Scratch (\texttt{13m}) & 6.65M (6,652,320) & Pretrained from scratch & 20,000 steps, batch 64, ctx 512 (medium) \\
+    Scratch (\texttt{77m}) & 51.46M (51,455,488) & Pretrained from scratch & 20,000 steps, batch 24, ctx 512 (large) \\
+    \midrule
+    SmolLM2-360M & 360M & Zero-shot / LoRA & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
+    Pythia-410M & 410M & Zero-shot / LoRA & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
+    Qwen2.5-0.5B & 0.5B & Zero-shot / LoRA & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
+    Qwen2.5-1.5B & 1.5B & Zero-shot / QLoRA (NF4) or LoRA & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+
+\section{Training Setup}
+\label{sec:training-setup}
+% =========================================================================
+% 6. Training Setup (kept as its own short section)
+% - Consumer hardware specs (Apple Silicon MacBook Pro, 48 GB unified
+%   memory), compute budget, and hyperparameters (making the laptop-scale
+%   constraint central to the narrative)
+% =========================================================================
+
+A central goal of this study is to evaluate financial language-model specialization under a consumer-hardware compute budget rather than datacenter GPU clusters. Our primary local target is an Apple Silicon MacBook Pro with 48~GB of unified memory running PyTorch on Apple Metal Performance Shaders (\texttt{mps}). To support both local laptop runs and optional cluster runs, the \texttt{llm\_flow} pipeline (\texttt{scripts/experiment.py}) selects devices in order of \texttt{cuda}, \texttt{mps}, and \texttt{cpu}. Because 4-bit \texttt{bitsandbytes} NF4 quantization and CUDA automatic mixed precision (\texttt{amp}) are CUDA-only, local Mac PEFT runs execute in FP32 (\texttt{quantization="none"}) and local scratch runs disable CUDA \texttt{amp}; when CUDA is available, Qwen2.5-1.5B enables NF4 double quantization with native BF16 or FP16 compute, and scratch training supports BF16/FP16 autocast and multi-GPU DDP via \texttt{torchrun}.
+
+Compute budgets are organized into three reproducible experiment tiers (\texttt{small}, \texttt{medium}, and \texttt{large}), each snapshotting its configuration into \texttt{experiment.json} and locking data preparation once training attempts begin. For PEFT continued pretraining (\texttt{src/local\_finetune.py}), the budget is capped at 50 optimizer updates (\texttt{small}), 100 updates (\texttt{medium}), or 1 full epoch (\texttt{large}) with \texttt{block\_size=1024} and gradient accumulation over $8$ micro-batches (\texttt{grad\_accum=8}). For scratch pretraining (\texttt{scripts/train\_scratch.py}), the \texttt{tiny}, \texttt{13m}, and \texttt{77m} presets train for 1,500 steps (batch size $32$), 20,000 steps (batch size $64$), and 20,000 steps (batch size $24$), respectively, using a shared $512$-token evaluation context.
+
+Both training paths use AdamW optimization with deterministic seeding and periodic validation checks. Scratch pretraining uses \texttt{torch.optim.AdamW} with a piecewise-constant learning rate that drops by $10\times$ for the final $20\%$ of steps (from $2\times 10^{-3}$ for \texttt{tiny}, $5\times 10^{-4}$ for \texttt{13m}, and $3\times 10^{-4}$ for \texttt{77m}) and evaluates validation loss on fixed-seed batches (\texttt{seed=1729}). PEFT continued pretraining uses the Hugging Face \texttt{Trainer} (\texttt{optim="adamw\_torch"}) with a cosine learning-rate schedule, $5\%$ warmup (\texttt{warmup\_steps=0.05}), peak learning rate $1\times 10^{-4}$, \texttt{seed=42}, and \texttt{[perf]} logging of throughput, step time, effective batch size, and memory usage every 10 updates.
+
+
+\section{Evaluation Method}
+\label{sec:eval-method}
+% =========================================================================
+% 7. Evaluation Method
+% - Tasks and task metrics (accuracy/F1, exact match, etc.)
+% - Bits per byte (BPB) for cross-tokenizer comparison
+% - Fairness rules (shared data/splits, seeds)
+% - Practical measures (inference speed, memory use, cost)
+% =========================================================================
+
+
+\section{Results}
+\label{sec:results}
+% =========================================================================
+% 8. Results
+% - One main comparison table (models as rows, tasks/metrics as columns;
+%   report mean +/- std across seeds where applicable)
+% - 2-4 clear charts (e.g., grouped bar chart by task,
+%   performance-vs-cost scatter plot)
+% =========================================================================
+
+
+\section{Analysis and Discussion}
+\label{sec:discussion}
+% =========================================================================
+% 9. Analysis and Discussion
+% - Where the scratch model wins or loses and why
+% - 3-5 concrete error analysis examples (numbers, negation, rare terms)
+% - Accuracy vs. size/speed/effort trade-offs
+% =========================================================================
+
+
+\section{Limitations, Ethics, and Future Work}
+\label{sec:limitations-ethics}
+% =========================================================================
+% 10. Limitations, Ethics, and Future Work
+% - Corpus bias, small test set, hallucinations, risks of relying on LLM
+%   outputs for financial decisions
+% - Ethical/legal considerations guided by the ACM Code of Ethics
+%   (\cite{ACMCODE}) and data/model licensing
+% - Experimental modules and next steps
+% =========================================================================
+
+
+\section{Conclusion}
+\label{sec:conclusion}
+% =========================================================================
+% 11. Conclusion & References/Appendices
+% - Direct answer to the research question
+% - Use-case recommendations
+% =========================================================================
 
 
 \balance
@@ -182,18 +365,18 @@ read. If you need to, just cite the figure in the original paper and
 summarize what points you want to make in this report.
 
 \begin{figure}[tb]
-\begin{center}
-\includegraphics[width=1.5in]{rit-tiger-with-text.jpg}
-\caption{The cutest tiger in the world (JPG).}
-\label{fig:SAMPLE FIGURE}
-\end{center}
+  \begin{center}
+    \includegraphics[width=1.5in]{rit-tiger-with-text.jpg}
+    \caption{The cutest tiger in the world (JPG).}
+    \label{fig:SAMPLE FIGURE}
+  \end{center}
 \end{figure}
 
 When you need to cite any original figures in your own report, they
 should be handled as demonstrated here. State that Figure~\ref{fig:SAMPLE
   FIGURE} is a simple illustration used in the ACM Style sample
 document. Again, never refer to the figure below (or above) because
-figures may be placed by \LaTeX{} at appropriate locations that 
+figures may be placed by \LaTeX{} at appropriate locations that
 change when you recompile your source $.tex$ file.
 
 Sometimes, if you need a figure to be legible, enlarge it to span both
@@ -202,25 +385,25 @@ Figure~\ref{fig:BIG SAMPLE FIGURE} to span both columns.
 
 
 \begin{figure*}[bt]
-\begin{center}
-\includegraphics[width=4in]{rit-tiger-with-text.jpg}
-\caption{The fiercest tiger in the world, NOW BIGGER AND WIDER (JPG).}
-\label{fig:BIG SAMPLE FIGURE}
-\end{center}
+  \begin{center}
+    \includegraphics[width=4in]{rit-tiger-with-text.jpg}
+    \caption{The fiercest tiger in the world, NOW BIGGER AND WIDER (JPG).}
+    \label{fig:BIG SAMPLE FIGURE}
+  \end{center}
 \end{figure*}
 
 
 \begin{table}[h]
-\centering
-\caption{Issue Resolution}
-\label{tab:SAMPLE TABLE}
-\begin{tabular}{|l|r|l|} \hline
-Issue&Percentage&Assignment Summary\\ \hline
-Issue 1 &  5\% & Best programmers\\ \hline
-Issue 2 &  30\% &New full-time hires\\ \hline
-Issue 3 &  70\% & New co-op students on this\\ \hline
-Issue 4 &  90\% & Keep on back-burner for now\\ \hline
-\end{tabular}
+  \centering
+  \caption{Issue Resolution}
+  \label{tab:SAMPLE TABLE}
+  \begin{tabular}{|l|r|l|} \hline
+    Issue   & Percentage & Assignment Summary          \\ \hline
+    Issue 1 & 5\%        & Best programmers            \\ \hline
+    Issue 2 & 30\%       & New full-time hires         \\ \hline
+    Issue 3 & 70\%       & New co-op students on this  \\ \hline
+    Issue 4 & 90\%       & Keep on back-burner for now \\ \hline
+  \end{tabular}
 \end{table}
 
 Issues in this sample report, as shown in Table~\ref{tab:SAMPLE
@@ -247,10 +430,10 @@ need to first the following sequence to get the report
 compiled correctly:
 
 \begin{enumerate}
-\item {\tt latex} {\em projreport}
-\item {\tt bibtex} {\em projreport}
-\item {\tt latex} {\em projreport}
-\item {\tt latex} {\em projreport}
+  \item {\tt latex} {\em projreport}
+  \item {\tt bibtex} {\em projreport}
+  \item {\tt latex} {\em projreport}
+  \item {\tt latex} {\em projreport}
 \end{enumerate}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -260,4 +443,10 @@ compiled correctly:
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{projreport}
+
+\appendix
+\section{Hyperparameters, Prompt Templates, and Extended Results}
+\label{app:details}
+% Place full hyperparameter tables, prompt templates, and extra results here.
+
 \end{document}
