@@ -1,0 +1,263 @@
+%% The first command in your LaTeX source must be the \documentclass
+%% command.
+% Leave this Anonymous
+\documentclass[sigconf]{acmart}
+
+\def\BibTeX{\textsc{Bib}\TeX}
+\def\LaTeX{\textsc{La}\TeX}
+\usepackage{url}
+\usepackage{balance}
+\usepackage{color}
+\usepackage{enumerate}
+\settopmatter{printacmref=false}
+
+\setcopyright{none}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\pagestyle{plain}
+\acmConference[CSCI]{}{Project Report}{2025}
+
+\begin{document}
+
+\title{Fine-tuning Specialized LLM’s Using Financial Data}
+
+\author{Andrew Maust, Andrew Photinakis, Maggie Birmingham, Joe Hess}
+\affiliation{
+  \institution{Rochester Institute of Technology}
+}
+
+\begin{abstract}
+  The abstract is a fancy way to saying {\bf Executive Summary.} It
+  should preferably be two paragraphs that summarize your
+  report. Abstracts are read independently from the rest of the report
+  so you must not cite your report or any other papers. Study other
+  abstracts in the papers you have been reading to understand what an
+  abstract should mean, although many are poorly written.
+
+  The abstract must not be an introduction to your report!  The first
+  paragraph should provide an overview of the topics being covered in
+  the report. The second paragraph should describe what you learned
+  and and how it would be meaningful to your reader, but do not this
+  in the first person.
+
+  Also, take credit for only what you did, not what others did!
+  
+  {\bf Write the entire abstract in the third person and in past
+    tense. It should typically be around 200-250 words.}
+\end{abstract}
+
+\keywords{Come up with your own descriptive keywords to make possible
+  for a potential reader to find your report in a digital library:
+  should include both general and specific words.}
+
+\maketitle
+
+
+\section{Overview}
+\label{motivation}
+
+Use three or four paragraphs to present an overview of your project
+(in less than a page), its background, motivate your work, citing
+references here, and lay out the main goals of your project, briefly
+describing them. Don't write long paragraphs. Be clear.
+
+Provide a roadmap for the remaining sections of the paper. For
+example, you can state something like this:
+
+This report is organized as follows. Section~\ref{related work}
+discusses work done by others in this area. Section~\ref{design}
+presents a discussion of the design, architecture, and implementation
+issues we considered, along with any special aspects of our
+project. Section~\ref{analysis} presents an analysis of the project,
+along with lessons learned.  Section~\ref{legal considerations}
+discusses the legal considerations of the issues relevant to our
+project and section~\ref{ethical considerations} discusses the ethical
+considerations of the issues relevant to our
+project. Section~\ref{conclusions} presents the current state of the
+project, possible future work, and then concludes with a few final
+remarks.
+
+{\bf Note: This specific file is a generic template with some sections
+  may not be required. If you think section titles do not fit your
+  specific needs, set up an appointment with the instructor to get
+  permission before changing them.}
+
+
+\section{Related Work}
+\label{related work}
+
+Specialized models are not a novel concept in the Financial industry, FinBERT~\cite{araci2019finbertfinancialsentimentanalysis} is one of the earliest and most widely used language model's specialized in financial text, applicable primarily to sentiment analysis. FinBERT was first conceptualized at the University of Amsterdam, when Araci hypothesized that a specialized pre-trained model could help solve the problem of general purpose models being unable to be used effectively for financial sentiment analysis due to the amount of specialized language and lack of labeled data in the financial domain. Araci's solution to this problem was a pretrained and fine-tuned version of the BERT (Bidirectional Encoder Representations from Transformers)~\cite{devlin2019bertpretrainingdeepbidirectional} model, trained on financial text and datasets. This model outperformed general language models across multiple metrics when evaluated against financial sentiment analysis datasets. FinBERT supports the conceptual idea that specialized models can be necessary for deeper domain understanding and perform better on domain specific tasks. However, FinBERT is an encoder-only model built for classification, leaving open whether these benefits carry over to decoder-only generative models.
+
+BloombergGPT is one of the prominent early examples of domain specialized generative large language model's. This is a 50 billion parameter model developed by Bloomberg researchers, trained on a variety of financial data. The primary training data set is a 362B token dataset of financial data split across websites, news, filings, press and proprietary Bloomberg data~\cite{wu2023bloomberggptlargelanguagemodel}. The researchers put BloombergGPT through a rigorous panel of tests, including benchmarks on reading co
+
+
+\section{Design and Implementation}
+\label{design}
+
+Use this section to describe the basic design, architecture, and
+implementation of your project. There should be block diagrams that
+describe the overall system architecure.
+
+\section{Analysis}
+\label{analysis}
+Use this section to describe the analysis of your project that you
+conducted, and whether the results are meaningful or not.
+
+Also, discuss what all you learned from the project, especially what
+mistakes to avoid in the future.
+
+\section{Legal Considerations}
+\label{legal considerations}
+
+Use this section to discuss legal issues relevant to your project,
+especially relating aspects that are relevant to your project.
+
+Use the textbook and your readings to guide the legal aspects of your
+discussion. Look at the laws that have been passed in recent years,
+and look at legislation that is being proposed in the space covered by
+your project.
+
+Note. This section is not necessarily about what your project covered,
+but about what legal considerations apply to the overall space, its
+impact on society, and discussions that come out of in your research
+report.
+
+\section{Ethical Considerations}
+\label{ethical considerations}
+
+
+Use this section to discuss ethical issues relevant to your topic.
+
+You must use the ACM Code to guide the ethical aspects of your
+discussion here~\cite{ACMCODE}. For each relevant section, identify
+the section, summarize the ethical issue, and then how it applies to
+your topic.
+
+Note. This section is not necessarily about what your project covered,
+but about what ethical considerations apply to the overall space, its
+impact on society, and discussions that come out of in your research
+report. Use this section to discuss ethical issues relevant to your project,
+especially relating aspects that are relevant to your project. Use the
+ACM Code to guide this discussion~\cite{ACMCODE}.
+
+
+\section{Conclusions}
+\label{conclusions}
+
+This section should be two or three paragraphs that describe the
+current status of your work and what else needs to be done.
+
+Also, discuss what future directions of your work and present some
+final words to place your project in perspective.
+
+
+
+\balance
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% DELETE FROM HERE 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\section{Addditional Guidance - Delete This Section Before Any Submission}
+
+This unnumbered section is meant to provide you with some help in
+dealing with figures, tables and citations, as these are sometimes
+hard for people new to \LaTeX. Your figures, tables and citations must
+be distributed all over your report (not here), as appropriate for
+your report. So here is a quick guide extracted from the ACM style
+guide.
+
+Please delete this entire section before you submit! If I see this
+section in your report, you will lose points!!!
+
+Tables, figures, and citations/references in technical documents need
+to be presented correctly. In proper technical English writing (for
+reasons beyond the scope of this discussion), table captions are above
+the table and figure captions are below the figure.
+
+Figures in your report must be original, that is, created by
+the student to reflect your analysis and understanding: please do not
+screen-scrape and cut-and-paste figures from any other paper you have
+read. If you need to, just cite the figure in the original paper and
+summarize what points you want to make in this report.
+
+\begin{figure}[tb]
+\begin{center}
+\includegraphics[width=1.5in]{rit-tiger-with-text.jpg}
+\caption{The cutest tiger in the world (JPG).}
+\label{fig:SAMPLE FIGURE}
+\end{center}
+\end{figure}
+
+When you need to cite any original figures in your own report, they
+should be handled as demonstrated here. State that Figure~\ref{fig:SAMPLE
+  FIGURE} is a simple illustration used in the ACM Style sample
+document. Again, never refer to the figure below (or above) because
+figures may be placed by \LaTeX{} at appropriate locations that 
+change when you recompile your source $.tex$ file.
+
+Sometimes, if you need a figure to be legible, enlarge it to span both
+columns. For example, the same tiger can be scaled up as shown in
+Figure~\ref{fig:BIG SAMPLE FIGURE} to span both columns.
+
+
+\begin{figure*}[bt]
+\begin{center}
+\includegraphics[width=4in]{rit-tiger-with-text.jpg}
+\caption{The fiercest tiger in the world, NOW BIGGER AND WIDER (JPG).}
+\label{fig:BIG SAMPLE FIGURE}
+\end{center}
+\end{figure*}
+
+
+\begin{table}[h]
+\centering
+\caption{Issue Resolution}
+\label{tab:SAMPLE TABLE}
+\begin{tabular}{|l|r|l|} \hline
+Issue&Percentage&Assignment Summary\\ \hline
+Issue 1 &  5\% & Best programmers\\ \hline
+Issue 2 &  30\% &New full-time hires\\ \hline
+Issue 3 &  70\% & New co-op students on this\\ \hline
+Issue 4 &  90\% & Keep on back-burner for now\\ \hline
+\end{tabular}
+\end{table}
+
+Issues in this sample report, as shown in Table~\ref{tab:SAMPLE
+  TABLE}. Note that tables or figures are never stated as being above
+or below, as the typesetting is at liberty to place them anywhere
+meaningful.
+
+Finally, citing documents needs to be done properly too. For example,
+Bowman, Debray, and Peterson~\cite{bowman:reasoning} reason about
+different naming systems. One of the common types of citations these
+days is to items only posted on the Web such as this 2014 CMU SEI
+webinar by Dormann et al.~\cite{dormann:API}.
+
+You will find the \BibTeX{} entries needed for many papers that are
+being cited at the ACM or IEEE digital libraries, or other sources on
+the web, otherwise you can write your own versions easily and add them
+to the $*.bib$ file in the folder. There are many sample bibtex
+template files that can be used to model your own references. Please
+refer to the instructor's papers for guidance.
+
+The list of all references will be generated in the standard ACM Reference
+style using \LaTeX{}/\BibTeX{} correctly. Note that you
+need to first the following sequence to get the report
+compiled correctly:
+
+\begin{enumerate}
+\item {\tt latex} {\em projreport}
+\item {\tt bibtex} {\em projreport}
+\item {\tt latex} {\em projreport}
+\item {\tt latex} {\em projreport}
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% DELETE UNTIL HERE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{projreport}
+\end{document}
