@@ -28,7 +28,7 @@
   \state{New York}
   \country{USA}
 }
-\email{<email>@rit.edu}
+\email{akm1864@rit.edu}
 
 \author{Andrew Photinakis}
 \affiliation{%
@@ -138,10 +138,12 @@
 
 Specialized models are not a novel concept in the Financial industry, FinBERT~\cite{araci2019finbertfinancialsentimentanalysis} is one of the earliest and most widely used language model's specialized in financial text, applicable primarily to sentiment analysis. FinBERT was first conceptualized at the University of Amsterdam, when Araci hypothesized that a specialized pre-trained model could help solve the problem of general purpose models being unable to be used effectively for financial sentiment analysis due to the amount of specialized language and lack of labeled data in the financial domain. Araci's solution to this problem was a pretrained and fine-tuned version of the BERT (Bidirectional Encoder Representations from Transformers)~\cite{devlin2019bertpretrainingdeepbidirectional} model, trained on financial text and datasets. This model outperformed general language models across multiple metrics when evaluated against financial sentiment analysis datasets. FinBERT supports the conceptual idea that specialized models can be necessary for deeper domain understanding and perform better on domain specific tasks. However, FinBERT is an encoder-only model built for classification, leaving open whether these benefits carry over to decoder-only generative models.
 
-BloombergGPT is one of the prominent early examples of domain specialized generative large language model's. This is a 50 billion parameter model developed by Bloomberg researchers, trained on a variety of financial data. The primary training data set is a 362B token dataset of financial data split across websites, news, filings, press and proprietary Bloomberg data~\cite{wu2023bloomberggptlargelanguagemodel}. The researchers put BloombergGPT through a rigorous panel of tests, including benchmarks on reading co
+BloombergGPT is one of the prominent early examples of domain specialized generative large language model's. This is a 50 billion parameter model developed by Bloomberg researchers, trained on a variety of financial data. The primary training data set is a 362B token dataset of financial data split across websites, news, filings, press and proprietary Bloomberg data~\cite{wu2023bloomberggptlargelanguagemodel}. The researchers put BloombergGPT through a rigorous panel of tests, including benchmarks on reading comprehension, knowledge assessments, and a number of financial tasks. Bloomberg's approach to this model was unique because instead of just training exclusively on domain specific data sources or adapting general models for domain specific tasks. The researchers trained an LLM on both domain specific and general purpose data sources. This alternative approach proves a need for a more comprehensive evaluation of building vs adapting language models on domain specific tasks.
 
-% Finish BloombergGPT paragraph, add FinGPT (open-source PEFT
-% alternative), and tie back to the build-vs-adapt question on consumer hardware.
+% Finish BloombergGPT paragraph [DONE], add FinGPT (open-source PEFT
+% alternative), and tie back to the build-vs-adapt question on consumer hardware. 
+
+FinGPT takes some of the concepts learned from FinBERT and BloombergGPT and presents an open-source framework for financial LLMs, not just a invidual trained model. BloombergGPT cost an estimated 1.3 million GPU hours and roughly \$3 million per training run. With the speed at which financial data changes, constant retraining is expensive and impractical. The researchers propose that the quality of data can be more important than model architecture. FinGPT is designed using LoRA fine-tuning, which cuts down the number of trainable parameters from 6.17 billion to 3.67 million. This brings the cost of a training run down to only \$300 \cite{yang2025fingptopensourcefinanciallarge}. 
 
 \subsection{Domain-Adaptive Pretraining}
 \label{subsec:dapt}
