@@ -9,26 +9,22 @@
 \usepackage{balance}
 \usepackage{color}
 \usepackage{enumerate}
+\usepackage[htt]{hyphenat}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\emergencystretch=1.5em
 \settopmatter{printacmref=false}
+
+\hypersetup{colorlinks=true, citecolor=blue, linkcolor=blue, urlcolor=blue}
 
 \setcopyright{none}
 \renewcommand\footnotetextcopyrightpermission[1]{}
 \pagestyle{plain}
-\acmConference[CSCI]{}{Project Report}{2025}
+\acmConference[Fine-tuning Specialized LLM’s Using Financial Data]{}{Project Report}{2026}
 
 \begin{document}
 
 \title{Fine-tuning Specialized LLM’s Using Financial Data}
-
-\author{Andrew Maust}
-\affiliation{%
-  \department{Department of Computer Science}
-  \institution{Rochester Institute of Technology}
-  \city{Rochester}
-  \state{New York}
-  \country{USA}
-}
-\email{<email>@rit.edu}
 
 \author{Andrew Photinakis}
 \affiliation{%
@@ -39,91 +35,65 @@
   \country{USA}
 }
 \email{acp7795@rit.edu}
+\author{Andrew Maust}
+\affiliation{%
+  \department{Saunders College of Business}
+  \institution{Rochester Institute of Technology}
+  \city{Rochester}
+  \state{New York}
+  \country{USA}
+}
+\email{akm1864@rit.edu}
 
 \author{Maggie Birmingham}
 \affiliation{%
-  \department{Department of Computer Science}
+  \department{Saunders College of Business}
   \institution{Rochester Institute of Technology}
   \city{Rochester}
   \state{New York}
   \country{USA}
 }
-\email{<email>@rit.edu}
+\email{mpb1480@rit.edu}
 
 \author{Joe Hess}
 \affiliation{%
-  \department{Department of Computer Science}
+  \department{Saunders College of Business}
   \institution{Rochester Institute of Technology}
   \city{Rochester}
   \state{New York}
   \country{USA}
 }
-\email{<email>@rit.edu}
+\email{jah2973@rit.edu}
 
 \begin{abstract}
-% =========================================================================
-% 1. Title & Abstract / Executive Summary (write last)
-% - Summarize the core question, models compared, headline result, and
-%   1-2 key takeaways.
-% - Replace this template guidance with 200-250 words, two paragraphs,
-%   third-person past tense, and no citations.
-% =========================================================================
-  The abstract is a fancy way to saying {\bf Executive Summary.} It
-  should preferably be two paragraphs that summarize your
-  report. Abstracts are read independently from the rest of the report
-  so you must not cite your report or any other papers. Study other
-  abstracts in the papers you have been reading to understand what an
-  abstract should mean, although many are poorly written.
+  This report investigated whether a compact decoder-only transformer trained from scratch on financial text could compete with general-purpose open-weight language models adapted to the same corpus under constrained GPU memory. Using a reproducible pipeline on a 10-GPU NVIDIA Tesla~P4 server with $7{,}680$~MiB of VRAM per GPU, the study compared a custom \texttt{ModernTransformer} architecture ($3.33\text{M}$ to $51.46\text{M}$ parameters) against Pythia-410M, SmolLM2-360M, Qwen2.5-0.5B, and Qwen2.5-1.5B. All models trained on identical financial document splits excluded from frozen holdouts and were evaluated on a union-audited suite of $1{,}000$ financial passages and $500$ literal amount-extraction questions using tokenizer-agnostic bits per byte (BPB) and strict and normalized extraction accuracy.
 
-  The abstract must not be an introduction to your report!  The first
-  paragraph should provide an overview of the topics being covered in
-  the report. The second paragraph should describe what you learned
-  and and how it would be meaningful to your reader, but do not this
-  in the first person.
-
-  Also, take credit for only what you did, not what others did!
-
-  {\bf Write the entire abstract in the third person and in past
-    tense. It should typically be around 200-250 words.}
+  Empirical results showed that parameter-efficient continued pretraining (LoRA and 4-bit QLoRA) consistently outperformed from-scratch pretraining on both prose modeling and amount extraction. Although scaling the scratch model to $51.46\text{M}$ parameters lowered its BPB from $3.2289$ to $1.5713$, it scored $0.000$ on zero-shot extraction. In contrast, Qwen2.5-1.5B achieved the lowest overall BPB ($0.9436$) at a moderate $100$-step budget and the highest normalized accuracy ($0.894$) after one epoch, while Qwen2.5-0.5B delivered the strongest strict-and-normalized balance ($0.876$) using roughly $2$~GiB of evaluation memory. Error analysis revealed that full-epoch raw-prose adaptation induced surface formatting shifts rather than numerical failures, suggesting that compact adapted backbones paired with lightweight formatting alignment offer the most practical path under modest GPU budgets.
 \end{abstract}
 
-\keywords{Come up with your own descriptive keywords to make possible
-  for a potential reader to find your report in a digital library:
-  should include both general and specific words.}
+\keywords{Financial NLP, Large Language Models, Domain-Adaptive Pretraining, Parameter-Efficient Fine-Tuning, LoRA, QLoRA, Bits per Byte, Amount Extraction}
 
 \maketitle
 
 
 \section{Introduction}
 \label{sec:intro}
-% =========================================================================
-% 2. Introduction (~1-1.5 pages)
-%   - Hook: Why finance is hard for general-purpose LLMs (jargon such as
-%     "basis points", "EBITDA", "guidance"; dense numbers; context
-%     sensitivity like "beat estimates" vs. "missed estimates").
-%   - Gap: Prior domain models used massive GPU clusters; little guidance
-%     exists for small teams/consumer hardware choosing between training a
-%     small model from scratch vs. LoRA/QLoRA adaptation.
-%   - Research Question: Under a consumer-hardware compute budget, how does
-%     a small financial transformer trained from scratch compare to
-%     general-purpose open models adapted with PEFT (quality, task
-%     accuracy, resource cost)?
-%   - Contributions: Reproducible pipeline (llm_flow), controlled
-%     data-fixed comparison, tokenizer-agnostic evaluation (bits per byte),
-%     and practical guidance for limited compute. (Frame around the
-%     question rather than final claims until results are complete.)
-% =========================================================================
 
-% Roadmap (update prose as sections are finalized):
-% Section~\ref{sec:related-work} reviews background and related work.
-% Section~\ref{sec:data} describes the financial corpus and splits.
-% Section~\ref{sec:models} details the baseline, adapted, and custom scratch models.
-% Section~\ref{sec:training-setup} documents the consumer-hardware training setup.
-% Section~\ref{sec:eval-method} defines the evaluation tasks and metrics.
-% Section~\ref{sec:results} presents the empirical results, and
-% Section~\ref{sec:discussion} analyzes trade-offs and errors.
-% Section~\ref{sec:limitations-ethics} covers limitations, ethics, and future work,
-% and Section~\ref{sec:conclusion} concludes.
+Financial text poses distinct challenges for general-purpose large language models (LLMs) trained predominantly on broad web corpora. Domain documents---such as SEC filings, earnings-call transcripts, and financial news---are dense with specialized terminology (e.g., ``basis points,'' ``EBITDA,'' and ``guidance''), multi-unit numerical expressions, and context-sensitive phrasing in which minor lexical shifts reverse meaning (such as ``beat estimates'' versus ``missed estimates'')~\cite{malo2014gooddebt,chen2021finqa}. Because financial prose represents only a small fraction of general pretraining distributions, off-the-shelf models can struggle with domain-specific semantics and numerical extraction. Prior efforts have addressed this gap by building specialized financial models, ranging from encoder-only sentiment classifiers such as FinBERT~\cite{araci2019finbertfinancialsentimentanalysis} to proprietary 50B-parameter generative models such as BloombergGPT~\cite{wu2023bloomberggptlargelanguagemodel}. However, training large domain-specific foundation models from scratch demands massive multi-GPU clusters and proprietary corpora that are out of reach for students, independent researchers, and small analytical teams.
+
+For teams operating under constrained GPU budgets---such as legacy or entry-level datacenter accelerators with 7,680~MiB of VRAM per GPU rather than modern 80~GB H100/A100 clusters---specializing a language model for finance presents a practical architectural dilemma. One option is to pretrain a compact custom transformer from scratch exclusively on curated financial text, eliminating general-domain noise at the cost of reduced parameter capacity and far fewer training tokens than predicted by compute-optimal scaling laws~\cite{kaplan2020scaling,hoffmann2022chinchilla}. The alternative is to take an existing open-weight model---such as Pythia~\cite{biderman2023pythia}, SmolLM2~\cite{allal2025smollm2}, or Qwen2.5~\cite{yang2024qwen25}---and apply domain-adaptive continued pretraining~\cite{gururangan2020dont} using parameter-efficient fine-tuning (PEFT) methods such as LoRA~\cite{hu2021lora} or 4-bit quantized QLoRA~\cite{dettmers2023qlora}. While both strategies are technically feasible on modest hardware, controlled comparisons that hold the training corpus, holdout exclusions, and evaluation tasks fixed across scratch-trained and PEFT-adapted models remain scarce.
+
+This study addresses that gap by asking: \emph{Under a modest, memory-constrained GPU compute budget, how does a small transformer pretrained from scratch on financial text compare to general-purpose open-weight models adapted to the same corpus with parameter-efficient continued pretraining, in language-modeling quality, task accuracy, and resource cost?} Within this overarching question, we examine three sub-questions: (1) whether training exclusively on in-domain financial text compensates for a much smaller parameter count and token budget; (2) which open-weight model family gains the most from continued financial pretraining relative to its unadapted zero-shot baseline; and (3) how memory footprint and training time trade off against downstream accuracy.
+
+To investigate these questions without altering the underlying data distribution across model families, this project makes four contributions:
+\begin{itemize}
+  \item \textbf{Reproducible experimentation pipeline:} We implement \texttt{llm\_flow}, an end-to-end pipeline supporting both custom transformer pretraining from scratch and LoRA/QLoRA continued pretraining with multi-GPU CUDA distributed data parallelism (\texttt{torchrun}).
+  \item \textbf{Controlled data-fixed comparison:} All models in an experiment train on the exact same financial document sample while excluding frozen evaluation document hashes prior to sampling to prevent train/test leakage.
+  \item \textbf{Tokenizer-agnostic and task-based evaluation:} Because per-token cross-entropy losses across different vocabularies are not directly comparable, our evaluation framework pairs bits per byte (BPB) on held-out financial prose with literal amount-extraction accuracy.
+  \item \textbf{Practical guidance for limited compute:} By anchoring model sizes, adapter ranks, and update budgets to a per-GPU 7,680~MiB VRAM limit across our 10-GPU Tesla~P4 server, the framework establishes a structured basis for evaluating build-versus-adapt trade-offs under realistic hardware constraints.
+\end{itemize}
+
+The remainder of this report is organized as follows. Section~\ref{sec:related-work} reviews background and related work on financial language models, domain-adaptive pretraining, PEFT, modern small transformer architectures, and evaluation methodology. Section~\ref{sec:data} describes the financial corpus, preprocessing, and leakage-isolated splits. Section~\ref{sec:models} details the zero-shot baselines, adapted open models, and custom scratch architecture, and Section~\ref{sec:training-setup} documents the 10-GPU cloud training setup. Section~\ref{sec:eval-method} defines the evaluation tasks and metrics. Section~\ref{sec:results} presents the empirical results, Section~\ref{sec:discussion} analyzes trade-offs and errors, Section~\ref{sec:limitations-ethics} covers limitations, ethics, and future work, and Section~\ref{sec:conclusion} concludes.
 
 
 \section{Background and Related Work}
@@ -138,35 +108,38 @@
 
 Specialized models are not a novel concept in the Financial industry, FinBERT~\cite{araci2019finbertfinancialsentimentanalysis} is one of the earliest and most widely used language model's specialized in financial text, applicable primarily to sentiment analysis. FinBERT was first conceptualized at the University of Amsterdam, when Araci hypothesized that a specialized pre-trained model could help solve the problem of general purpose models being unable to be used effectively for financial sentiment analysis due to the amount of specialized language and lack of labeled data in the financial domain. Araci's solution to this problem was a pretrained and fine-tuned version of the BERT (Bidirectional Encoder Representations from Transformers)~\cite{devlin2019bertpretrainingdeepbidirectional} model, trained on financial text and datasets. This model outperformed general language models across multiple metrics when evaluated against financial sentiment analysis datasets. FinBERT supports the conceptual idea that specialized models can be necessary for deeper domain understanding and perform better on domain specific tasks. However, FinBERT is an encoder-only model built for classification, leaving open whether these benefits carry over to decoder-only generative models.
 
-BloombergGPT is one of the prominent early examples of domain specialized generative large language model's. This is a 50 billion parameter model developed by Bloomberg researchers, trained on a variety of financial data. The primary training data set is a 362B token dataset of financial data split across websites, news, filings, press and proprietary Bloomberg data~\cite{wu2023bloomberggptlargelanguagemodel}. The researchers put BloombergGPT through a rigorous panel of tests, including benchmarks on reading co
+BloombergGPT is one of the prominent early examples of a domain-specialized generative large language model. This 50-billion-parameter model developed by Bloomberg researchers was trained on a mixed corpus combining a 363B-token financial dataset---spanning filings, news, press releases, and proprietary Bloomberg archives---with 345B tokens of general-purpose text~\cite{wu2023bloomberggptlargelanguagemodel}. Evaluated across reading comprehension, financial sentiment, named entity recognition, and general NLP benchmarks, BloombergGPT outperformed comparably sized open models on financial tasks while remaining competitive on general benchmarks. Yet its proprietary data and datacenter-scale pretraining budget make this ``build-from-scratch'' paradigm infeasible for smaller academic or analytical teams.
 
-% Finish BloombergGPT paragraph, add FinGPT (open-source PEFT
-% alternative), and tie back to the build-vs-adapt question on consumer hardware.
+In contrast, FinGPT~\cite{yang2023fingpt} proposed an open-source, data-centric alternative that avoids pretraining from scratch by adapting existing general-purpose foundation models with lightweight parameter-efficient fine-tuning (such as LoRA) over curated financial news, filings, and market feeds. Together, FinBERT, BloombergGPT, and FinGPT frame the central trade-off investigated in this paper: whether training a compact decoder-only model from scratch on financial text can rival open-weight backbones adapted via LoRA and QLoRA when both are evaluated on the exact same corpus under a $7{,}680$~MiB per-GPU VRAM ceiling.
 
 \subsection{Domain-Adaptive Pretraining}
 \label{subsec:dapt}
-% Cover Gururangan et al. (2020) "Don't Stop Pretraining" and tie back to
-% continued pretraining and adapter baselines.
+
+Rather than training a domain model from random initialization, general-purpose language models can be specialized through continued pretraining on unlabeled target-domain text. Gururangan et al.~\cite{gururangan2020dont} formalized this strategy as Domain-Adaptive Pretraining (DAPT) and Task-Adaptive Pretraining (TAPT), demonstrating that continuing masked language modeling on unlabeled domain corpora consistently improves downstream performance across both high- and low-resource regimes, and that combining DAPT with narrower task-level pretraining yields further gains. This result motivates our adaptation baselines: instead of instruction-tuning on labeled question-answer pairs, we apply continued next-token pretraining on raw financial prose so that open-weight decoder models absorb domain terminology, numerical phrasing, and filing structure directly from the same corpus used to train our scratch models.
 
 \subsection{Parameter-Efficient Fine-Tuning}
 \label{subsec:peft}
-% Cover LoRA (Hu et al., 2021) and QLoRA (Dettmers et al., 2023) and tie
-% back to adapting Qwen 2.5, SmolLM2, and Pythia on consumer hardware.
+
+Updating all parameters of a pretrained language model during continued pretraining is memory-intensive and requires storing a full model copy per domain. Low-Rank Adaptation (LoRA)~\cite{hu2021lora} addresses this bottleneck by freezing the pretrained weights $W_0$ and injecting trainable low-rank decomposition matrices $B A$ into linear projections ($\Delta W = B A$ with rank $r \ll \min(d, k)$), sharply reducing trainable parameter counts and optimizer-state memory while allowing adapters to be merged without inference latency overhead. QLoRA~\cite{dettmers2023qlora} extends this approach by quantizing the frozen base weights to 4-bit NormalFloat (NF4) with double quantization of scaling constants and paged optimizers, enabling billion-parameter models to be adapted on single consumer GPUs. In our pipeline, LoRA and QLoRA make it feasible to adapt models spanning 360M to 1.5B parameters within the 7,680~MiB per-GPU VRAM limit of our NVIDIA Tesla~P4 accelerators, using 4-bit NF4 quantization for Qwen2.5-1.5B on CUDA and standard LoRA for the smaller open models.
 
 \subsection{Modern Small Transformer Building Blocks and Scaling}
 \label{subsec:transformer-blocks}
-% Cover RoPE, RMSNorm, grouped-query attention (GQA), and Kaplan/Chinchilla
-% scaling laws (explaining the ~51M scratch-model trade-offs).
+
+Compact decoder-only models rely on architectural refinements that improve positional generalization, training efficiency, and memory bandwidth. Rotary Position Embeddings (RoPE)~\cite{su2021roformer} encode relative token offsets by rotating query and key vectors in attention space rather than adding absolute position vectors. Root Mean Square Layer Normalization (RMSNorm)~\cite{zhang2019rmsnorm} omits the mean-centering step of standard LayerNorm to reduce reduction overhead while preserving training stability. Grouped-Query Attention (GQA)~\cite{ainslie2023gqa} shares key-value heads across groups of query heads, interpolating between multi-head and multi-query attention to shrink the key-value cache during autoregressive generation.
+
+At the same time, neural scaling laws establish fundamental trade-offs between parameter count $N$, training tokens $D$, and compute $C$. Kaplan et al.~\cite{kaplan2020scaling} showed that cross-entropy loss follows smooth power laws in $N$, $D$, and $C$, while Hoffmann et al.~\cite{hoffmann2022chinchilla} demonstrated that compute-optimal pretraining scales model size and token count roughly in tandem (approximately 20 tokens per parameter). These scaling relationships frame the central constraint of our custom scratch model (\texttt{ModernTransformer}): even with RoPE, RMSNorm, SwiGLU, and GQA, its largest preset (\texttt{77m}, $\approx 51.46\text{M}$ parameters) is orders of magnitude smaller and trained on far fewer tokens than open-weight baselines, making empirical comparison essential to determine whether strict domain focus compensates for limited scale.
 
 \subsection{Comparison Model Families}
 \label{subsec:comparison-families}
-% Short paragraph each on Pythia, SmolLM2, and Qwen 2.5.
+
+To span different pretraining philosophies and parameter scales, we evaluate three open-weight decoder-only families alongside our scratch models. \textbf{Pythia}~\cite{biderman2023pythia} is a research-oriented suite of models (70M to 12B parameters) trained on The Pile with public intermediate checkpoints and controlled data ordering; we include \texttt{pythia-410m} as a transparent, well-studied baseline. \textbf{SmolLM2}~\cite{allal2025smollm2} is a data-centric family of compact models trained on roughly 11 trillion tokens of curated web, math, code, and instruction data; we include \texttt{SmolLM2-360M} to represent modern small-model pretraining at a parameter count comparable to Pythia-410M. \textbf{Qwen2.5}~\cite{yang2024qwen25} is a general-purpose model family pretrained on 18 trillion tokens with strong mathematical, coding, and structured-data capabilities; we include both \texttt{Qwen2.5-0.5B} and \texttt{Qwen2.5-1.5B} to test how a larger, heavily pretrained backbone responds to LoRA and QLoRA adaptation relative to smaller models.
 
 \subsection{Evaluating Language Models}
 \label{subsec:eval-lit}
-% Perplexity vs. bits per byte (normalizing across different tokenizers),
-% task-based evaluation (QA/extraction), and finance benchmarks (FinQA,
-% Financial PhraseBank, FiQA).
+
+Comparing language models trained with different vocabularies requires tokenizer-agnostic metrics. Standard token-level perplexity depends on how a tokenizer segments text into subwords, so raw cross-entropy losses across models using custom scratch vocabularies versus Pythia, SmolLM2, or Qwen2.5 tokenizers are not directly comparable. Bits per byte (BPB) resolves this mismatch by normalizing total negative log-likelihood by the raw UTF-8 byte length of the held-out text, placing all tokenizers on a common information-theoretic scale.
+
+Because next-token likelihood alone does not guarantee factual or numerical accuracy, language modeling metrics are paired with task-based evaluation. Prior financial NLP benchmarks have targeted numerical reasoning over filings and tables (FinQA~\cite{chen2021finqa}), sentence-level investor sentiment (Financial PhraseBank~\cite{malo2014gooddebt}), and aspect-based opinion mining and question answering (FiQA~\cite{maia2018fiqa}). Guided by this distinction between intrinsic fluency and downstream utility, our frozen evaluation suite pairs financial-prose BPB with literal amount-extraction accuracy over held-out financial passages.
 
 
 \section{Data: The Financial Corpus}
@@ -179,7 +152,7 @@ BloombergGPT is one of the prominent early examples of domain specialized genera
 %   frozen evaluation document hashes)
 % =========================================================================
 
-All models are trained and adapted on subsets of the English \texttt{financial-english-source-corpus} (\texttt{alwaysgood/financial-english-source-corpus}), a 23-shard Parquet collection totaling $2{,}299{,}685$ pre-split documents and $317{,}266{,}595$ source tokens (measured with the Qwen3.5 tokenizer). The corpus combines six sources spanning multiple financial registers and general English: SEC 10-K filings from 1993--2024 ($1{,}612{,}868$ rows, $59.1$M tokens), Bloomberg financial news ($397{,}699$ rows, $236.7$M tokens), Motley Fool earnings-call transcripts ($129{,}827$ rows, $13.5$M tokens), FinSen financial sentiment texts ($27{,}520$ rows, $1.7$M tokens), the FIQA corpus ($31{,}771$ rows, $3.6$M tokens), and a $100{,}000$-row general-English anchor ($2.7$M tokens) from high-quality English sentences. Table~\ref{tab:corpus-composition} summarizes the full source distribution.
+All models are trained and adapted on subsets of the English \texttt{financial-\allowbreak english-\allowbreak source-\allowbreak corpus} (\texttt{alwaysgood/\allowbreak financial-\allowbreak english-\allowbreak source-\allowbreak corpus}), a 23-shard Parquet collection totaling $2{,}299{,}685$ pre-split documents and $317{,}266{,}595$ source tokens (measured with the Qwen3.5 tokenizer). The corpus combines six sources spanning multiple financial registers and general English: SEC 10-K filings from 1993--2024 ($1{,}612{,}868$ rows, $59.1$M tokens), Bloomberg financial news ($397{,}699$ rows, $236.7$M tokens), Motley Fool earnings-call transcripts ($129{,}827$ rows, $13.5$M tokens), FinSen financial sentiment texts ($27{,}520$ rows, $1.7$M tokens), the FIQA corpus ($31{,}771$ rows, $3.6$M tokens), and a $100{,}000$-row general-English anchor ($2.7$M tokens) from high-quality English sentences. Table~\ref{tab:corpus-composition} summarizes the full source distribution.
 
 \begin{table}[tb]
   \centering
@@ -187,16 +160,16 @@ All models are trained and adapted on subsets of the English \texttt{financial-e
   \label{tab:corpus-composition}
   \begin{tabular}{lrr}
     \toprule
-    Source Subset & Documents & Source Tokens \\
+    Source Subset                  & Documents & Source Tokens \\
     \midrule
-    SEC 10-K filings (1993--2024) & 1,612,868 & 59,113,367 \\
-    Bloomberg Financial News & 397,699 & 236,686,457 \\
-    Earnings-call transcripts & 129,827 & 13,479,273 \\
-    FinSen financial sentiment & 27,520 & 1,670,395 \\
-    FIQA corpus & 31,771 & 3,615,349 \\
-    High-quality English sentences & 100,000 & 2,701,754 \\
+    SEC 10-K filings (1993--2024)  & 1,612,868 & 59,113,367    \\
+    Bloomberg Financial News       & 397,699   & 236,686,457   \\
+    Earnings-call transcripts      & 129,827   & 13,479,273    \\
+    FinSen financial sentiment     & 27,520    & 1,670,395     \\
+    FIQA corpus                    & 31,771    & 3,615,349     \\
+    High-quality English sentences & 100,000   & 2,701,754     \\
     \midrule
-    Total & 2,299,685 & 317,266,595 \\
+    Total                          & 2,299,685 & 317,266,595   \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -237,7 +210,7 @@ Each open-weight model is first evaluated without any domain adaptation (\texttt
 
 Rather than instruction-tuning, all four open-weight models undergo continued next-token pretraining on the financial corpus using parameter-efficient fine-tuning (PEFT). Adapters are attached via \texttt{LoraConfig} (\texttt{task\_type="CAUSAL\_LM"}, \texttt{lora\_dropout=0.05}, \texttt{bias="none"}) across both attention and feed-forward projections: \texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, \texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}, and \texttt{down\_proj} for the \texttt{qwen2} (Qwen2.5) and \texttt{llama} (SmolLM2) architectures, and \texttt{query\_key\_value}, \texttt{dense}, \texttt{dense\_h\_to\_4h}, and \texttt{dense\_4h\_to\_h} for the \texttt{gpt\_neox} (Pythia) architecture.
 
-For medium-scale experiments, all four adapted models use rank $r = 16$, scaling factor $\alpha = 32$, sequence block size $1024$, learning rate $1\times 10^{-4}$, gradient accumulation over $8$ steps, seed $42$, and a fixed budget of $100$ optimizer updates (micro-batch size $16$ for Qwen2.5-1.5B and $1$ for Qwen2.5-0.5B, Pythia-410M, and SmolLM2-360M). For large-scale experiments, the recipe increases adapter capacity to $r = 32$ and $\alpha = 64$ and trains for $1$ full epoch with micro-batch size $1$ and gradient accumulation $8$. To fit within consumer or single-GPU memory limits, Qwen2.5-1.5B sets \texttt{quantization="auto"}, enabling 4-bit NF4 double quantization (\texttt{BitsAndBytesConfig}) on CUDA while falling back to standard LoRA on Apple MPS and CPU; the smaller open models use standard unquantized LoRA (\texttt{quantization="none"}).
+For medium-scale experiments, all four adapted models use rank $r = 16$, scaling factor $\alpha = 32$, sequence block size $1024$, learning rate $1\times 10^{-4}$, gradient accumulation over $8$ steps, seed $42$, and a fixed budget of $100$ optimizer updates (micro-batch size $16$ for Qwen2.5-1.5B and $1$ for Qwen2.5-0.5B, Pythia-410M, and SmolLM2-360M). For large-scale experiments, the recipe increases adapter capacity to $r = 32$ and $\alpha = 64$ and trains for $1$ full epoch with micro-batch size $1$ and gradient accumulation $8$. To fit within the 7,680~MiB per-GPU VRAM limit of each Tesla~P4 accelerator, Qwen2.5-1.5B sets \texttt{quantization="auto"}, enabling 4-bit NF4 double quantization (\texttt{BitsAndBytesConfig}) on CUDA; the smaller open models use standard unquantized LoRA (\texttt{quantization="none"}).
 
 \subsection{Custom Scratch Model Architecture}
 \label{subsec:scratch-model}
@@ -250,16 +223,16 @@ The custom model (\texttt{ModernTransformer}, \texttt{arch="modern"}) is a decod
   \label{tab:models-summary}
   \begin{tabular}{lllp{5.2cm}}
     \toprule
-    Model & Parameters & Training Method & Configured Budget / Notes \\
+    Model                   & Parameters          & Training Method                 & Configured Budget / Notes                                      \\
     \midrule
-    Scratch (\texttt{tiny}) & 0.37M (369,024) & Pretrained from scratch & 1,500 steps, batch 32, ctx 512 (small) \\
-    Scratch (\texttt{13m}) & 6.65M (6,652,320) & Pretrained from scratch & 20,000 steps, batch 64, ctx 512 (medium) \\
-    Scratch (\texttt{77m}) & 51.46M (51,455,488) & Pretrained from scratch & 20,000 steps, batch 24, ctx 512 (large) \\
+    Scratch (\texttt{tiny}) & 0.37M (369,024)     & Pretrained from scratch         & 1,500 steps, batch 32, ctx 512 (small)                         \\
+    Scratch (\texttt{13m})  & 6.65M (6,652,320)   & Pretrained from scratch         & 20,000 steps, batch 64, ctx 512 (medium)                       \\
+    Scratch (\texttt{77m})  & 51.46M (51,455,488) & Pretrained from scratch         & 20,000 steps, batch 24, ctx 512 (large)                        \\
     \midrule
-    SmolLM2-360M & 360M & Zero-shot / LoRA & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
-    Pythia-410M & 410M & Zero-shot / LoRA & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
-    Qwen2.5-0.5B & 0.5B & Zero-shot / LoRA & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
-    Qwen2.5-1.5B & 1.5B & Zero-shot / QLoRA (NF4) or LoRA & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
+    SmolLM2-360M            & 360M                & Zero-shot / LoRA                & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
+    Pythia-410M             & 410M                & Zero-shot / LoRA                & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
+    Qwen2.5-0.5B            & 0.5B                & Zero-shot / LoRA                & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
+    Qwen2.5-1.5B            & 1.5B                & Zero-shot / QLoRA (NF4) or LoRA & $r{=}16, \alpha{=}32$, 100 steps (med); $r{=}32$, 1 ep (large) \\
     \bottomrule
   \end{tabular}
 \end{table*}
@@ -269,12 +242,11 @@ The custom model (\texttt{ModernTransformer}, \texttt{arch="modern"}) is a decod
 \label{sec:training-setup}
 % =========================================================================
 % 6. Training Setup (kept as its own short section)
-% - Consumer hardware specs (Apple Silicon MacBook Pro, 48 GB unified
-%   memory), compute budget, and hyperparameters (making the laptop-scale
-%   constraint central to the narrative)
+% - 10-GPU cloud server specs (10x NVIDIA Tesla P4, 7,680 MiB VRAM each),
+%   CPU/RAM/OS stack, compute budget, and hyperparameters
 % =========================================================================
 
-A central goal of this study is to evaluate financial language-model specialization under a consumer-hardware compute budget rather than datacenter GPU clusters. Our primary local target is an Apple Silicon MacBook Pro with 48~GB of unified memory running PyTorch on Apple Metal Performance Shaders (\texttt{mps}). To support both local laptop runs and optional cluster runs, the \texttt{llm\_flow} pipeline (\texttt{scripts/experiment.py}) selects devices in order of \texttt{cuda}, \texttt{mps}, and \texttt{cpu}. Because 4-bit \texttt{bitsandbytes} NF4 quantization and CUDA automatic mixed precision (\texttt{amp}) are CUDA-only, local Mac PEFT runs execute in FP32 (\texttt{quantization="none"}) and local scratch runs disable CUDA \texttt{amp}; when CUDA is available, Qwen2.5-1.5B enables NF4 double quantization with native BF16 or FP16 compute, and scratch training supports BF16/FP16 autocast and multi-GPU DDP via \texttt{torchrun}.
+All training and evaluation experiments were executed on a multi-GPU Linux cloud server running Debian GNU/Linux 13 (\texttt{trixie}, kernel \texttt{6.12.113+deb13-amd64}) equipped with dual-socket Intel Xeon E5-2650~v4 CPUs (2.20~GHz, 24 physical cores / 48 logical threads), 251~GiB of system RAM, and 10 NVIDIA Tesla~P4 GPUs connected over PCIe Gen3 $\times 16$ (7,680~MiB VRAM per GPU, 75~GiB aggregate VRAM; NVIDIA driver 550.163.01, CUDA 12.4, cuDNN 9.1.0). Experiments ran under Python with PyTorch 2.6.0+cu124, \texttt{transformers} 5.20.2, \texttt{peft} 0.22.0, and \texttt{bitsandbytes} 0.50.2. Although the server provides 10 GPUs, distributed data parallelism (\texttt{torchrun} with NCCL) places a full model replica on each GPU rather than pooling VRAM across devices; consequently, every training run remains constrained by the 7,680~MiB per-GPU memory ceiling, making 4-bit NF4 quantization for Qwen2.5-1.5B and CUDA automatic mixed precision (\texttt{amp}) essential.
 
 Compute budgets are organized into three reproducible experiment tiers (\texttt{small}, \texttt{medium}, and \texttt{large}), each snapshotting its configuration into \texttt{experiment.json} and locking data preparation once training attempts begin. For PEFT continued pretraining (\texttt{src/local\_finetune.py}), the budget is capped at 50 optimizer updates (\texttt{small}), 100 updates (\texttt{medium}), or 1 full epoch (\texttt{large}) with \texttt{block\_size=1024} and gradient accumulation over $8$ micro-batches (\texttt{grad\_accum=8}). For scratch pretraining (\texttt{scripts/train\_scratch.py}), the \texttt{tiny}, \texttt{13m}, and \texttt{77m} presets train for 1,500 steps (batch size $32$), 20,000 steps (batch size $64$), and 20,000 steps (batch size $24$), respectively, using a shared $512$-token evaluation context.
 
@@ -291,16 +263,212 @@ Both training paths use AdamW optimization with deterministic seeding and period
 % - Practical measures (inference speed, memory use, cost)
 % =========================================================================
 
+All models are evaluated sequentially on a single CUDA device using EleutherAI's \texttt{lm-eval} harness (\texttt{ConfigurableTask} via \texttt{simple\_evaluate} in \texttt{src/financial\_eval.py}) at a shared $512$-token context (\texttt{max\_length=512}). Overlong prompts fail rather than being silently truncated. To isolate domain adaptation from quantization noise at inference time, PEFT models are scored with unquantized base weights in native BF16 where supported on CUDA (or FP32 otherwise). Each experiment compares two states per model family: a baseline (random initialization \texttt{initial\_model.pt} for scratch; unadapted pretrained weights for PEFT) and the adapted checkpoint selected by validation loss.
+
+\subsection{Tasks and Metrics}
+\label{subsec:eval-tasks}
+
+The frozen evaluation suite pairs intrinsic language-modeling quality with literal financial information extraction:
+
+\begin{itemize}
+  \item \textbf{Financial prose modeling (\texttt{financial\_prose}):} Using \texttt{loglikelihood\_rolling} over held-out passages, we compute \textbf{bits per byte (BPB)}:
+  \[
+    \text{BPB} = \frac{-\sum_{i} \ell_i}{\ln(2) \sum_{i} b_i},
+  \]
+  where $\ell_i$ is the sequence log-likelihood and $b_i$ is the raw UTF-8 byte length of passage $i$ (lower is better). Normalizing by UTF-8 bytes places models with distinct vocabularies (custom scratch tokenizers vs.\ Pythia, SmolLM2, and Qwen2.5) on a common information-theoretic scale, whereas raw per-token perplexity is not directly comparable across tokenizers.
+
+  \item \textbf{Literal amount extraction (\texttt{financial\_qa}, protocol \texttt{financial\_amount\_v2}):} Using zero-shot prompting (\texttt{Passage:\ ... Question:\ ... Answer:}) without chat templates, models generate up to $48$ new tokens (\texttt{max\_gen\_toks=48}) with greedy decoding (\texttt{do\_sample=False}) stopping on a newline or EOS token to extract the first dollar-denominated amount in the passage. We report three metrics (higher is better): strict \texttt{qa\_accuracy} (whole-response match with scale normalization for \texttt{thousand}, \texttt{million}, \texttt{billion}, and \texttt{trillion}), \texttt{normalized\_amount\_accuracy} (whole-response USD numerical match allowing optional \texttt{\$}/\texttt{USD}, valid comma grouping, and equivalent scale words while rejecting other currencies, percentages, or multiple candidates), and \texttt{format\_compliance} (whether the output is strictly a \texttt{\$}-prefixed amount without sentence punctuation). Each response is categorized in \texttt{qa\_analysis.json} into mutually exclusive outcomes: \texttt{correct}, \texttt{formatting-only mismatch}, \texttt{empty answer}, \texttt{ambiguous response}, \texttt{wrong amount}, or \texttt{malformed response}.
+\end{itemize}
+
+\subsection{Uncertainty, Fairness, and Resource Measures}
+\label{subsec:eval-fairness}
+
+For each model, we report $95\%$ Wilson score confidence intervals on strict and normalized accuracy. To quantify within-model adaptation impact (\texttt{improvement.json}), \texttt{qa\_paired} computes adapted-minus-baseline deltas, paired outcome counts (improved, regressed, unchanged-correct, and unchanged-wrong), and $95\%$ paired question-bootstrap intervals ($10{,}000$ resamples, \texttt{seed=42}). Cross-model rankings are interpreted separately from within-model deltas because scratch baselines start from random weights whereas PEFT baselines start from general pretraining.
+
+Fairness and reproducibility are enforced by freezing \texttt{suite.json} and \texttt{freeze.json} before sampling training documents, auditing normalized SHA-256 document hashes via \texttt{audit\_suite()} against every run's \texttt{split\_manifest.json}, and selecting attempts solely by validation loss in \texttt{registry.json} rather than test scores. Each evaluation writes an immutable snapshot of \texttt{selection.json}, \texttt{evaluation\_config.json}, \texttt{training\_summary.json}, and model-artifact hashes prior to scoring. Cross-size comparisons across \texttt{small}, \texttt{medium}, and \texttt{large} recipes require a union-audited common suite built with \texttt{scripts/build\_suite.py}. Alongside accuracy and BPB, the harness records scoring wall-clock duration (\texttt{Seconds}, excluding model loading) and peak PyTorch CUDA allocation (\texttt{Peak allocated GiB}) as observational resource checks rather than controlled inference-throughput benchmarks.
+
 
 \section{Results}
 \label{sec:results}
 % =========================================================================
 % 8. Results
-% - One main comparison table (models as rows, tasks/metrics as columns;
-%   report mean +/- std across seeds where applicable)
-% - 2-4 clear charts (e.g., grouped bar chart by task,
-%   performance-vs-cost scatter plot)
+% - One main comparison table (models as rows, tasks/metrics as columns)
+% - 2-4 clear charts (grouped bar charts, performance-vs-cost scatter plot)
+% - Paired adaptation deltas (improvement.json) & training exposure
+%   (training_summary.json)
 % =========================================================================
+
+All three experiment tiers---\texttt{cloud\_financial\_small\_v1}, \texttt{cloud\_financial\_\allowbreak medium\_v1}, and \texttt{cloud\_financial\_\allowbreak large\_v1}---completed evaluation (\texttt{status: complete}) on the exact same union-audited common suite (\texttt{suite\_sha256} prefix \texttt{dc265590}: $1{,}000$ held-out financial passages and $500$ literal amount-extraction questions) under protocol \texttt{financial\_amount\_v2}, using \texttt{final} checkpoints at \texttt{max\_length=512} in \texttt{torch.float32}. Because the \texttt{small}, \texttt{medium}, and \texttt{large} recipes vary model preset, LoRA rank, and update budget simultaneously, they represent distinct recipe tiers rather than a controlled data-scaling study.
+
+\subsection{Main Model Comparison}
+\label{subsec:main-results}
+
+Table~\ref{tab:main-results} reports bits per byte (BPB), strict QA accuracy, normalized amount accuracy, format compliance, evaluation wall-clock time, and peak CUDA allocation across all five model families and all three tiers.
+
+\begin{table*}[tb]
+  \centering
+  \caption{Main comparison across the union-audited common suite ($1{,}000$ passages, $500$ QA questions, \texttt{financial\_amount\_v2}, \texttt{final} checkpoints, \texttt{torch.float32}). Open-weight baseline rows are identical across tiers because they evaluate the same unadapted pretrained checkpoints.}
+  \label{tab:main-results}
+  \small
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    Model & Tier / Mode & BPB $\downarrow$ & Strict QA $\uparrow$ & Norm.\ QA $\uparrow$ & Format $\uparrow$ & Time (s) & Peak Mem (GiB) \\
+    \midrule
+    Scratch (\texttt{3.33M}) & Small Baseline & 3.1947 & 0.000 & 0.000 & 0.000 & 113.7 & 0.09 \\
+    Scratch (\texttt{3.33M}) & Small Adapted & 4.1334 & 0.000 & 0.000 & 0.000 & 85.5 & 0.09 \\
+    Scratch (\texttt{6.65M}) & Medium Baseline & 3.1982 & 0.000 & 0.000 & 0.000 & 90.7 & 0.10 \\
+    Scratch (\texttt{6.65M}) & Medium Adapted & 2.3359 & 0.000 & 0.000 & 0.000 & 72.5 & 0.10 \\
+    Scratch (\texttt{51.46M}) & Large Baseline & 3.2289 & 0.000 & 0.000 & 0.000 & 303.4 & 0.27 \\
+    Scratch (\texttt{51.46M}) & Large Adapted & 1.5713 & 0.000 & 0.000 & 0.000 & 307.2 & 0.27 \\
+    \midrule
+    Pythia-410M & Unadapted Baseline & 1.0338 & 0.158 & 0.280 & 0.278 & 203.2 & 1.56 \\
+    Pythia-410M & Small Adapted & 1.0407 & 0.014 & 0.148 & 0.020 & 348.0 & 1.57 \\
+    Pythia-410M & Medium Adapted & 1.0645 & 0.000 & 0.036 & 0.000 & 439.1 & 1.58 \\
+    Pythia-410M & Large Adapted & 1.0593 & 0.000 & 0.140 & 0.000 & 385.1 & 1.60 \\
+    \midrule
+    SmolLM2-360M & Unadapted Baseline & 0.9825 & 0.784 & 0.784 & 0.958 & 250.1 & 1.41 \\
+    SmolLM2-360M & Small Adapted & 0.9743 & 0.788 & 0.788 & 0.952 & 408.8 & 1.42 \\
+    SmolLM2-360M & Medium Adapted & 0.9640 & 0.740 & 0.740 & 0.948 & 425.3 & 1.44 \\
+    SmolLM2-360M & Large Adapted & 0.9855 & 0.150 & 0.752 & 0.206 & 455.2 & 1.47 \\
+    \midrule
+    Qwen2.5-0.5B & Unadapted Baseline & 1.0341 & 0.884 & 0.886 & 0.946 & 244.4 & 1.99 \\
+    Qwen2.5-0.5B & Small Adapted & 1.0210 & 0.792 & 0.792 & 0.964 & 304.7 & 2.01 \\
+    Qwen2.5-0.5B & Medium Adapted & 1.0040 & 0.876 & 0.876 & 0.962 & 340.3 & 2.03 \\
+    Qwen2.5-0.5B & Large Adapted & 1.0255 & 0.848 & 0.848 & 0.942 & 321.4 & 2.06 \\
+    \midrule
+    Qwen2.5-1.5B & Unadapted Baseline & 0.9568 & 0.186 & 0.878 & 0.186 & 295.7 & 5.90 \\
+    Qwen2.5-1.5B & Small Adapted & 0.9511 & 0.154 & 0.734 & 0.156 & 416.0 & 5.94 \\
+    Qwen2.5-1.5B & Medium Adapted & 0.9436 & 0.168 & 0.784 & 0.170 & 420.2 & 5.97 \\
+    Qwen2.5-1.5B & Large Adapted & 1.0052 & 0.506 & 0.894 & 0.526 & 412.1 & 6.08 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+On financial-prose modeling (Figure~\ref{fig:bpb-comparison}), the custom scratch transformer improves monotonically in BPB with larger model presets: while the \texttt{small} ($3.33\text{M}$) model degrades from $3.1947$ to $4.1334$ BPB, the \texttt{medium} ($6.65\text{M}$) model improves from $3.1982$ to $2.3359$ BPB, and the \texttt{large} ($51.46\text{M}$) model drops by $1.6576$ BPB from $3.2289$ to $1.5713$. Across the open-weight models, \texttt{Qwen2.5-1.5B} achieves the lowest overall BPB ($0.9568$ baseline, reaching $0.9436$ in \texttt{medium} before rising to $1.0052$ in \texttt{large}). \texttt{Qwen2.5-0.5B} improves over its $1.0341$ baseline across all three tiers ($1.0210$, $1.0040$, and $1.0255$), and \texttt{SmolLM2-360M} improves in \texttt{small} ($0.9743$) and \texttt{medium} ($0.9640$) relative to its $0.9825$ baseline, whereas \texttt{Pythia-410M} degrades slightly from $1.0338$ to $1.0407$--$1.0645$ across adapted tiers.
+
+\begin{figure*}[tb]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar,
+      bar width=6pt,
+      width=\textwidth,
+      height=5.2cm,
+      ylabel={Bits per Byte (BPB $\downarrow$)},
+      symbolic x coords={Scratch, Pythia-410M, SmolLM2-360M, Qwen2.5-0.5B, Qwen2.5-1.5B},
+      xtick=data,
+      ymin=0, ymax=4.5,
+      ymajorgrids=true,
+      grid style=dashed,
+      legend style={at={(0.5,1.03)}, anchor=south, legend columns=4, /tikz/every even column/.append style={column sep=0.4cm}},
+      enlarge x limits=0.14,
+    ]
+      \addplot coordinates {(Scratch,3.2289) (Pythia-410M,1.0338) (SmolLM2-360M,0.9825) (Qwen2.5-0.5B,1.0341) (Qwen2.5-1.5B,0.9568)};
+      \addplot coordinates {(Scratch,4.1334) (Pythia-410M,1.0407) (SmolLM2-360M,0.9743) (Qwen2.5-0.5B,1.0210) (Qwen2.5-1.5B,0.9511)};
+      \addplot coordinates {(Scratch,2.3359) (Pythia-410M,1.0645) (SmolLM2-360M,0.9640) (Qwen2.5-0.5B,1.0040) (Qwen2.5-1.5B,0.9436)};
+      \addplot coordinates {(Scratch,1.5713) (Pythia-410M,1.0593) (SmolLM2-360M,0.9855) (Qwen2.5-0.5B,1.0255) (Qwen2.5-1.5B,1.0052)};
+      \legend{Baseline (Large/Base), Small Adapted, Medium Adapted, Large Adapted}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Financial prose bits per byte (BPB, lower is better) across all five model families and experiment tiers.}
+  \label{fig:bpb-comparison}
+\end{figure*}
+
+On literal amount extraction (Figure~\ref{fig:qa-comparison}), the scratch model records $0.000$ ($0/500$) strict and normalized accuracy across every tier. Among open-weight models, unadapted \texttt{Qwen2.5-0.5B} achieves the highest strict QA accuracy ($0.884$, $95\%$ Wilson CI $[0.853, 0.909]$; normalized $0.886$), remaining strong in \texttt{medium} ($0.876$) and \texttt{large} ($0.848$). \texttt{Qwen2.5-1.5B} exhibits a large gap between normalized ($0.878$) and strict ($0.186$) baseline accuracy due to formatting ($0.186$ compliance); in \texttt{large}, its normalized accuracy reaches the highest overall score ($0.894$, $[0.864, 0.918]$) while strict QA rises to $0.506$ ($[0.462, 0.550]$) and format compliance rises to $0.526$. Conversely, \texttt{SmolLM2-360M} maintains $0.784$--$0.788$ strict/normalized accuracy in baseline and \texttt{small}, but drops to $0.150$ strict ($0.206$ format compliance) in \texttt{large} while retaining $0.752$ normalized accuracy. \texttt{Pythia-410M} declines from $0.158$ strict ($0.280$ normalized) to $0.000$--$0.014$ strict ($0.036$--$0.148$ normalized) across adapted tiers.
+
+\begin{figure*}[tb]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      ybar,
+      bar width=5.5pt,
+      width=\textwidth,
+      height=5.2cm,
+      ylabel={Accuracy $\uparrow$},
+      symbolic x coords={Pythia-410M, SmolLM2-360M, Qwen2.5-0.5B, Qwen2.5-1.5B},
+      xtick=data,
+      ymin=0, ymax=1.05,
+      ymajorgrids=true,
+      grid style=dashed,
+      legend style={at={(0.5,1.03)}, anchor=south, legend columns=4, /tikz/every even column/.append style={column sep=0.25cm}},
+      enlarge x limits=0.18,
+    ]
+      \addplot coordinates {(Pythia-410M,0.158) (SmolLM2-360M,0.784) (Qwen2.5-0.5B,0.884) (Qwen2.5-1.5B,0.186)};
+      \addplot coordinates {(Pythia-410M,0.280) (SmolLM2-360M,0.784) (Qwen2.5-0.5B,0.886) (Qwen2.5-1.5B,0.878)};
+      \addplot coordinates {(Pythia-410M,0.000) (SmolLM2-360M,0.740) (Qwen2.5-0.5B,0.876) (Qwen2.5-1.5B,0.168)};
+      \addplot coordinates {(Pythia-410M,0.036) (SmolLM2-360M,0.740) (Qwen2.5-0.5B,0.876) (Qwen2.5-1.5B,0.784)};
+      \addplot coordinates {(Pythia-410M,0.000) (SmolLM2-360M,0.150) (Qwen2.5-0.5B,0.848) (Qwen2.5-1.5B,0.506)};
+      \addplot coordinates {(Pythia-410M,0.140) (SmolLM2-360M,0.752) (Qwen2.5-0.5B,0.848) (Qwen2.5-1.5B,0.894)};
+      \legend{Base Strict, Base Norm., Med Strict, Med Norm., Large Strict, Large Norm.}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Strict QA accuracy and normalized amount accuracy across open-weight models (Scratch scored $0.000$ across all tiers and is omitted).}
+  \label{fig:qa-comparison}
+\end{figure*}
+
+Figure~\ref{fig:perf-vs-mem} plots adapted normalized QA accuracy against peak CUDA memory allocation (\texttt{Peak allocated GiB}). Models under $2.1$~GiB (\texttt{SmolLM2-360M} at $1.42$--$1.47$~GiB and \texttt{Qwen2.5-0.5B} at $2.01$--$2.06$~GiB) achieve $0.740$--$0.876$ normalized QA accuracy, whereas \texttt{Qwen2.5-1.5B} requires $5.94$--$6.08$~GiB in unquantized FP32 evaluation to reach $0.894$ in \texttt{large}.
+
+\begin{figure}[tb]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      width=\columnwidth,
+      height=5.2cm,
+      xlabel={Peak CUDA Memory (GiB)},
+      ylabel={Normalized Amount Accuracy $\uparrow$},
+      xmin=0, xmax=6.5,
+      ymin=-0.05, ymax=1.0,
+      grid=both,
+      grid style=dashed,
+      legend style={at={(0.98,0.05)}, anchor=south east, font=\scriptsize},
+    ]
+      \addplot[only marks, mark=triangle*, mark size=2.5pt, color=red] coordinates {(0.09,0.000) (0.10,0.000) (0.27,0.000)};
+      \addplot[only marks, mark=square*, mark size=2.5pt, color=violet] coordinates {(1.57,0.148) (1.58,0.036) (1.60,0.140)};
+      \addplot[only marks, mark=diamond*, mark size=2.8pt, color=teal] coordinates {(1.42,0.788) (1.44,0.740) (1.47,0.752)};
+      \addplot[only marks, mark=*, mark size=2.5pt, color=blue] coordinates {(2.01,0.792) (2.03,0.876) (2.06,0.848)};
+      \addplot[only marks, mark=pentagon*, mark size=2.8pt, color=orange] coordinates {(5.94,0.734) (5.97,0.784) (6.08,0.894)};
+      \legend{Scratch, Pythia-410M, SmolLM2-360M, Qwen2.5-0.5B, Qwen2.5-1.5B}
+    \end{axis}
+  \end{tikzpicture}
+  \caption{Adapted normalized amount accuracy versus peak CUDA evaluation memory across all 15 adapted runs (Small, Medium, Large).}
+  \label{fig:perf-vs-mem}
+\end{figure}
+
+\subsection{Paired Adaptation Deltas and Training Exposure}
+\label{subsec:paired-exposure}
+
+Table~\ref{tab:paired-exposure} summarizes paired adapted-minus-baseline changes from \texttt{improvement.json} (with $95\%$ paired question-bootstrap intervals) alongside measured training exposure and validation losses from \texttt{training\_summary.json}. All PEFT runs trained with effective batch size $20$, spanning $50$ steps ($512{,}000$ input tokens, rank $8$, $4.27$--$4.61$ token-equivalent epochs) in \texttt{small}, $100$ steps ($2{,}048{,}000$ tokens, rank $16$, $1.68$--$1.82$ epochs) in \texttt{medium}, and $1$ full epoch ($3{,}074$--$3{,}267$ steps, $62.96\text{M}$--$66.91\text{M}$ tokens, rank $32$) in \texttt{large}. Every scratch run executed $1{,}000$ optimizer steps at effective batch size $80$ ($40{,}960{,}000$ input tokens), corresponding to $368.74$, $36.35$, and $0.64$ token-equivalent epochs across \texttt{small}, \texttt{medium}, and \texttt{large}, respectively.
+
+\begin{table*}[tb]
+  \centering
+  \caption{Paired adaptation changes (\texttt{improvement.json}: adapted minus baseline, $95\%$ bootstrap CIs, $+$/$-$ question flips) and measured training exposure (\texttt{training\_summary.json}).}
+  \label{tab:paired-exposure}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{llrrrrrrr}
+    \toprule
+    Tier & Model & Steps & Input Tokens & Epochs & Val Loss (Base $\to$ Final) & $\Delta$BPB & $\Delta$Strict QA [95\% CI] ($+$/$-$) & $\Delta$Norm.\ QA [95\% CI] \\
+    \midrule
+    Small & \texttt{scratch} & 1,000 & 40.96M & 368.74 & --- $\to$ 11.22 & $+0.9387$ & $+0.000$ [0.000, 0.000] (0/0) & $+0.000$ [0.000, 0.000] \\
+    Small & \texttt{pythia} & 50 & 0.51M & 4.61 & $3.70 \to 3.34$ & $+0.0069$ & $-0.144$ [-0.176, -0.112] (3/75) & $-0.132$ [-0.172, -0.092] \\
+    Small & \texttt{smollm2} & 50 & 0.51M & 4.27 & $3.55 \to 3.35$ & $-0.0082$ & $+0.004$ [-0.010, +0.018] (7/5) & $+0.004$ [-0.010, +0.018] \\
+    Small & \texttt{qwen05b} & 50 & 0.51M & 4.39 & $3.15 \to 2.97$ & $-0.0130$ & $-0.092$ [-0.126, -0.060] (14/60) & $-0.094$ [-0.126, -0.062] \\
+    Small & \texttt{qwen} & 50 & 0.51M & 4.39 & $2.96 \to 2.77$ & $-0.0057$ & $-0.032$ [-0.052, -0.012] (5/21) & $-0.144$ [-0.180, -0.108] \\
+    \midrule
+    Medium & \texttt{scratch} & 1,000 & 40.96M & 36.35 & --- $\to$ 4.94 & $-0.8623$ & $+0.000$ [0.000, 0.000] (0/0) & $+0.000$ [0.000, 0.000] \\
+    Medium & \texttt{pythia} & 100 & 2.05M & 1.82 & $3.57 \to 3.09$ & $+0.0307$ & $-0.158$ [-0.192, -0.126] (0/79) & $-0.244$ [-0.282, -0.206] \\
+    Medium & \texttt{smollm2} & 100 & 2.05M & 1.68 & $3.32 \to 2.93$ & $-0.0184$ & $-0.044$ [-0.068, -0.020] (8/30) & $-0.044$ [-0.068, -0.020] \\
+    Medium & \texttt{qwen05b} & 100 & 2.05M & 1.72 & $2.84 \to 2.62$ & $-0.0301$ & $-0.008$ [-0.028, +0.012] (10/14) & $-0.010$ [-0.030, +0.010] \\
+    Medium & \texttt{qwen} & 100 & 2.05M & 1.72 & $2.66 \to 2.43$ & $-0.0132$ & $-0.018$ [-0.042, +0.004] (13/22) & $-0.094$ [-0.126, -0.062] \\
+    \midrule
+    Large & \texttt{scratch} & 1,000 & 40.96M & 0.64 & --- $\to$ 3.51 & $-1.6576$ & $+0.000$ [0.000, 0.000] (0/0) & $+0.000$ [0.000, 0.000] \\
+    Large & \texttt{pythia} & 3,074 & 62.96M & 1.00 & $2.92 \to 2.63$ & $+0.0255$ & $-0.158$ [-0.192, -0.126] (0/79) & $-0.140$ [-0.176, -0.104] \\
+    Large & \texttt{smollm2} & 3,267 & 66.91M & 1.00 & $2.69 \to 2.42$ & $+0.0031$ & $-0.634$ [-0.678, -0.588] (6/323) & $-0.032$ [-0.058, -0.006] \\
+    Large & \texttt{qwen05b} & 3,124 & 63.98M & 1.00 & $2.73 \to 2.43$ & $-0.0086$ & $-0.036$ [-0.060, -0.014] (8/26) & $-0.038$ [-0.060, -0.016] \\
+    Large & \texttt{qwen} & 3,124 & 63.98M & 1.00 & $2.44 \to 2.18$ & $+0.0484$ & $+0.320$ [+0.278, +0.362] (164/4) & $+0.016$ [-0.008, +0.040] \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
 
 
 \section{Analysis and Discussion}
@@ -311,6 +479,42 @@ Both training paths use AdamW optimization with deterministic seeding and period
 % - 3-5 concrete error analysis examples (numbers, negation, rare terms)
 % - Accuracy vs. size/speed/effort trade-offs
 % =========================================================================
+
+\subsection{Build vs.\ Adapt: Where Each Approach Wins or Loses}
+\label{subsec:wins-losses}
+
+The empirical results in Section~\ref{sec:results} reveal a sharp separation between intrinsic financial-prose modeling and zero-shot task execution. On language modeling, scaling the custom \texttt{ModernTransformer} from $3.33\text{M}$ (\texttt{small}) to $51.46\text{M}$ (\texttt{large}) parameters drives a substantial $1.6576$-BPB improvement ($3.2289 \to 1.5713$). By contrast, the \texttt{small} scratch run overfits heavily: training for $1{,}000$ steps ($40.96\text{M}$ tokens) on a $111\text{K}$-token corpus corresponds to $368.74$ token-equivalent epochs, causing BPB to degrade from $3.1947$ to $4.1334$. Even in \texttt{large}, however, the $51.46\text{M}$-parameter scratch model remains roughly $0.51$--$0.63$~BPB behind the adapted open-weight models and scores $0.000$ on literal amount extraction. Consistent with compute-optimal scaling laws~\cite{kaplan2020scaling,hoffmann2022chinchilla}, domain-only pretraining at $\sim 51\text{M}$ parameters and $41\text{M}$ tokens is insufficient to match models pretrained on trillions of tokens or to acquire zero-shot instruction-following behavior without downstream supervised fine-tuning.
+
+Among the open-weight baselines, continued pretraining consistently improves financial-prose BPB at moderate budgets (\texttt{small} and \texttt{medium}) for \texttt{Qwen2.5-1.5B} ($0.9568 \to 0.9436$), \texttt{Qwen2.5-0.5B} ($1.0341 \to 1.0040$), and \texttt{SmolLM2-360M} ($0.9825 \to 0.9640$). Extending adaptation to a full epoch in \texttt{large} ($63\text{M}$--$67\text{M}$ tokens, rank $32$) reverses part of those BPB gains for \texttt{Qwen2.5-1.5B} ($1.0052$) and \texttt{SmolLM2-360M} ($0.9855$), while \texttt{Pythia-410M} degrades in BPB across every adapted tier ($1.0338 \to 1.0407$--$1.0645$). Pretrained backbone quality also dominates QA performance: \texttt{Qwen2.5-0.5B} and \texttt{Qwen2.5-1.5B} retain high numerical extraction accuracy ($0.848$--$0.894$ normalized), whereas continued pretraining on raw prose erodes \texttt{Pythia-410M} from $0.280$ normalized accuracy down to $0.036$--$0.148$.
+
+\subsection{Error Analysis}
+\label{subsec:error-analysis}
+
+Inspecting \texttt{qa\_analysis.json} and \texttt{samples.jsonl} in \texttt{cloud\_financial\_large\_v1} shows that apparent drops in strict QA accuracy frequently reflect surface formatting shifts rather than failures to locate the target figure. Table~\ref{tab:error-examples} illustrates four representative failure modes observed across the $500$ held-out questions.
+
+\begin{table*}[tb]
+  \centering
+  \caption{Representative QA failure modes from \texttt{cloud\_financial\_large\_v1} (\texttt{samples.jsonl} and \texttt{qa\_analysis.json}).}
+  \label{tab:error-examples}
+  \small
+  \begin{tabular}{lllp{6.8cm}}
+    \toprule
+    Model & Category (Count) & Reference & Model Output (Truncated) \\
+    \midrule
+    \texttt{Qwen2.5-1.5B} (Base) & \texttt{formatting\_only} (346) & \texttt{\$10 billion} & \texttt{10 billion} (omits \texttt{\$} prefix) \\
+    \texttt{SmolLM2-360M} (Large) & \texttt{formatting\_only} (301) & \texttt{\$14,000} & \texttt{\$14,000.} (appends trailing period) \\
+    \texttt{Pythia-410M} (Large) & \texttt{malformed\_response} (311) & \texttt{\$600 million} & \texttt{The first dollar-denominated amount in the passage is \$1,000,000.} \\
+    \texttt{Scratch} (Large) & \texttt{ambiguous\_response} (253) & \texttt{\$14,000} & \texttt{The \$1,000,000 \$1,000,000 \$1,000,000. The \$1,000,000,000...} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+First, unadapted \texttt{Qwen2.5-1.5B} commits $346$ \texttt{formatting\_only} errors out of $500$ questions by omitting the leading \texttt{\$} sign (e.g., outputting \texttt{10 billion} instead of \texttt{\$10 billion}), explaining why its baseline strict QA is $0.186$ despite $0.878$ normalized accuracy. After \texttt{large} adaptation, \texttt{formatting\_only} errors fall from $346$ to $194$, lifting strict QA by $+0.320$ ($164$ improved vs.\ $4$ regressed) while normalized accuracy reaches $0.894$. Second, \texttt{SmolLM2-360M} exhibits the opposite shift in \texttt{large}: \texttt{formatting\_only} errors jump from $0$ to $301$ because the adapted model appends a trailing period (e.g., \texttt{\$14,000.}), dropping strict QA by $-0.634$ ($6$ improved vs.\ $323$ regressed) even though normalized accuracy remains $0.752$. Third, \texttt{Pythia-410M} in \texttt{large} drifts into verbose prose and hallucinated round numbers ($311$ \texttt{malformed\_response} and $103$ \texttt{wrong\_amount} errors), reducing strict QA to $0.000$. Finally, \texttt{Scratch} in \texttt{large} generates fluent-looking but ungrounded financial text ($247$ \texttt{malformed\_response} and $253$ \texttt{ambiguous\_response} errors with repeated \texttt{\$1,000,000} tokens), confirming that raw next-token pretraining alone does not induce structured extraction.
+
+\subsection{Accuracy vs.\ Memory and Compute Trade-Offs}
+\label{subsec:tradeoffs}
+
+Under the $7{,}680$~MiB per-GPU VRAM ceiling of our Tesla~P4 server, compact pretrained models offer the most favorable accuracy-per-gigabyte trade-off. \texttt{Qwen2.5-0.5B} requires only $2.01$--$2.06$~GiB of peak CUDA memory during evaluation and achieves $0.876$ strict and normalized QA accuracy at $1.0040$ BPB in \texttt{medium} ($100$ updates, $2.05\text{M}$ tokens). \texttt{SmolLM2-360M} uses even less memory ($1.42$--$1.47$~GiB) while reaching $0.9640$ BPB in \texttt{medium} and $0.788$ QA accuracy in \texttt{small}. By comparison, \texttt{Qwen2.5-1.5B} consumes $5.94$--$6.08$~GiB in unquantized evaluation and achieves the best overall BPB ($0.9436$ in \texttt{medium}) and highest normalized QA ($0.894$ in \texttt{large}), but requires 4-bit NF4 quantization during training to fit within $7{,}680$~MiB and still needs formatting alignment for strict output matching. Overall, short continued-pretraining budgets (\texttt{medium}) capture domain-prose gains while preserving pretrained extraction behavior, whereas full-epoch raw-prose adaptation risks formatting drift.
 
 
 \section{Limitations, Ethics, and Future Work}
@@ -324,6 +528,25 @@ Both training paths use AdamW optimization with deterministic seeding and period
 % - Experimental modules and next steps
 % =========================================================================
 
+\subsection{Methodological and Evaluation Limitations}
+\label{subsec:limitations}
+
+Several methodological constraints bound the interpretation of our results. First, although \texttt{audit\_suite()} verifies normalized SHA-256 document hashes against every run's \texttt{split\_manifest.json} to prevent exact document leakage, our splits are shuffled deterministically (\texttt{seed=42}) rather than partitioned chronologically across the 1993--2024 span, leaving potential temporal overlap across filing years. Exact hash exclusion also cannot detect near-duplicate excerpts or prior exposure of public SEC filings and financial news during the original pretraining of \texttt{Qwen2.5}, \texttt{SmolLM2}, and \texttt{Pythia}.
+
+Second, the frozen QA suite (\texttt{financial\_amount\_v2}) tests literal extraction of the first dollar-denominated amount in a passage rather than multi-step financial reasoning~\cite{chen2021finqa}, table comprehension, or sentiment analysis~\cite{malo2014gooddebt}. Moreover, the \texttt{small}, \texttt{medium}, and \texttt{large} tiers vary scratch preset, LoRA rank, and update budget simultaneously and therefore do not constitute a controlled data-scaling study. Finally, each model was trained with a single seed (\texttt{seed=42} for PEFT; \texttt{seed=1729} for scratch validation batches) and evaluated on \texttt{final} checkpoints in unquantized \texttt{torch.float32}; the $95\%$ Wilson and paired bootstrap intervals reflect within-suite question uncertainty rather than training-seed variance, and evaluation precision differs from the 4-bit NF4 training quantization used for \texttt{Qwen2.5-1.5B}.
+
+\subsection{Ethical, Safety, and Licensing Considerations}
+\label{subsec:ethics}
+
+Our error analysis demonstrates that domain-adapted language models---even when achieving low prose BPB---can hallucinate plausible-looking financial figures (such as \texttt{Scratch} and \texttt{Pythia-410M} emitting fabricated \texttt{\$1,000,000} amounts) or alter output formatting in ways that break automated parsers. Consequently, neither the scratch-trained models nor the adapted open-weight models should be used autonomously for investment, credit, auditing, or trading decisions without human verification. In addition, the \texttt{financial-english-source-corpus} is heavily skewed toward English SEC 10-K filings and Bloomberg news, which limits generalization to non-U.S.\ accounting standards, non-English markets, and retail financial contexts.
+
+In accordance with the ACM Code of Ethics and Professional Conduct~\cite{ACMCODE}, we emphasize transparent reporting of negative and mixed outcomes---including the $0.000$ QA accuracy of our scratch models, the degradation of \texttt{Pythia-410M} under continued pretraining, and the formatting sensitivity of strict extraction metrics---alongside explicit documentation of hardware constraints and evaluation boundaries. Downstream deployment of any model or adapter produced by \texttt{llm\_flow} must also respect the respective licenses and terms of use of the source corpus and base weights (\texttt{Qwen2.5}, \texttt{SmolLM2}, and \texttt{Pythia}).
+
+\subsection{Future Work}
+\label{subsec:future-work}
+
+The \texttt{llm\_flow} codebase already includes post-training modules under \texttt{src/post\_training/}---specifically supervised fine-tuning (\texttt{sft.py}), Direct Preference Optimization (\texttt{dpo.py}), reinforcement-learning alignment (\texttt{ppo.py}, \texttt{grpo.py}, \texttt{reward\_model.py}), and chat-template formatting (\texttt{chat\_template.py})---that were not exercised in this continued-pretraining study. Applying SFT or preference optimization on top of domain-adapted checkpoints is a direct next step to eliminate \texttt{formatting\_only} mismatches (such as omitted \texttt{\$} prefixes in \texttt{Qwen2.5-1.5B} and trailing periods in \texttt{SmolLM2-360M}) and to test whether a $51\text{M}$-parameter scratch model can acquire instruction-following extraction capabilities. Additional priorities include evaluating recorded \texttt{best/} validation snapshots (\texttt{--checkpoint best}), running multi-seed controlled scaling experiments with fixed rank and architecture, and expanding evaluation to reviewed multi-step numerical reasoning tasks (\texttt{reviewed=true}) and external benchmarks such as FinQA~\cite{chen2021finqa}, Financial PhraseBank~\cite{malo2014gooddebt}, and FiQA~\cite{maia2018fiqa}.
+
 
 \section{Conclusion}
 \label{sec:conclusion}
@@ -333,112 +556,19 @@ Both training paths use AdamW optimization with deterministic seeding and period
 % - Use-case recommendations
 % =========================================================================
 
+This study evaluated whether a compact transformer pretrained from scratch on financial text can compete with general-purpose open-weight models adapted via LoRA and QLoRA continued pretraining under a $7{,}680$~MiB per-GPU VRAM ceiling across our 10-GPU NVIDIA Tesla~P4 server. Across all three recipe tiers on the union-audited common suite ($1{,}000$ passages, $500$ questions), parameter-efficiently adapted open-weight models decisively outperformed scratch pretraining in both financial-prose modeling ($0.9436$--$1.0040$~BPB in \texttt{medium} vs.\ $1.5713$~BPB for the $51.46\text{M}$-parameter \texttt{large} scratch model) and literal amount extraction ($0.876$--$0.894$ normalized QA accuracy vs.\ $0.000$ for scratch).
+
+Addressing our three sub-questions: (1) exclusive in-domain pretraining at $3.33\text{M}$--$51.46\text{M}$ parameters improves prose BPB at larger scratch scale ($3.2289 \to 1.5713$) but does not overcome the parameter and token-budget deficit relative to trillion-token backbones or confer zero-shot extraction ability; (2) \texttt{Qwen2.5-1.5B} achieves the lowest overall BPB ($0.9436$ in \texttt{medium}) and highest normalized QA accuracy ($0.894$ in \texttt{large}, $+0.320$ strict QA), while \texttt{Qwen2.5-0.5B} preserves the strongest strict-and-normalized balance ($0.876$ in \texttt{medium}) and \texttt{Pythia-410M} degrades under continued pretraining; and (3) short continued-pretraining budgets (\texttt{medium}, $100$ updates, $2.05\text{M}$ tokens) capture domain-prose gains at $1.44$--$2.03$~GiB evaluation memory for compact models, whereas full-epoch raw-prose adaptation (\texttt{large}) risks surface formatting drift.
+
+For practical deployment under modest GPU memory limits, we recommend:
+\begin{itemize}
+  \item \textbf{Tightest memory \& strict extraction ($\le 2.1$~GiB):} Use \texttt{Qwen2.5-0.5B} (unadapted or \texttt{medium} LoRA, $0.876$--$0.884$ strict QA at $1.99$--$2.03$~GiB) or \texttt{SmolLM2-360M} (\texttt{small} LoRA, $0.788$ strict QA at $1.42$~GiB).
+  \item \textbf{Lowest prose BPB \& highest normalized extraction ($\approx 6$~GiB eval, QLoRA training):} Use \texttt{Qwen2.5-1.5B} (\texttt{medium} for $0.9436$~BPB; \texttt{large} for $0.894$ normalized QA), paired with SFT or formatting alignment to close the remaining \texttt{\$} prefix gap.
+  \item \textbf{From-scratch domain pretraining:} Reserve \texttt{ModernTransformer} scratch runs for controlled pretraining research rather than zero-shot extraction unless paired with larger scale and downstream post-training.
+\end{itemize}
+
 
 \balance
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% DELETE FROM HERE 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-
-\section{Addditional Guidance - Delete This Section Before Any Submission}
-
-This unnumbered section is meant to provide you with some help in
-dealing with figures, tables and citations, as these are sometimes
-hard for people new to \LaTeX. Your figures, tables and citations must
-be distributed all over your report (not here), as appropriate for
-your report. So here is a quick guide extracted from the ACM style
-guide.
-
-Please delete this entire section before you submit! If I see this
-section in your report, you will lose points!!!
-
-Tables, figures, and citations/references in technical documents need
-to be presented correctly. In proper technical English writing (for
-reasons beyond the scope of this discussion), table captions are above
-the table and figure captions are below the figure.
-
-Figures in your report must be original, that is, created by
-the student to reflect your analysis and understanding: please do not
-screen-scrape and cut-and-paste figures from any other paper you have
-read. If you need to, just cite the figure in the original paper and
-summarize what points you want to make in this report.
-
-\begin{figure}[tb]
-  \begin{center}
-    \includegraphics[width=1.5in]{rit-tiger-with-text.jpg}
-    \caption{The cutest tiger in the world (JPG).}
-    \label{fig:SAMPLE FIGURE}
-  \end{center}
-\end{figure}
-
-When you need to cite any original figures in your own report, they
-should be handled as demonstrated here. State that Figure~\ref{fig:SAMPLE
-  FIGURE} is a simple illustration used in the ACM Style sample
-document. Again, never refer to the figure below (or above) because
-figures may be placed by \LaTeX{} at appropriate locations that
-change when you recompile your source $.tex$ file.
-
-Sometimes, if you need a figure to be legible, enlarge it to span both
-columns. For example, the same tiger can be scaled up as shown in
-Figure~\ref{fig:BIG SAMPLE FIGURE} to span both columns.
-
-
-\begin{figure*}[bt]
-  \begin{center}
-    \includegraphics[width=4in]{rit-tiger-with-text.jpg}
-    \caption{The fiercest tiger in the world, NOW BIGGER AND WIDER (JPG).}
-    \label{fig:BIG SAMPLE FIGURE}
-  \end{center}
-\end{figure*}
-
-
-\begin{table}[h]
-  \centering
-  \caption{Issue Resolution}
-  \label{tab:SAMPLE TABLE}
-  \begin{tabular}{|l|r|l|} \hline
-    Issue   & Percentage & Assignment Summary          \\ \hline
-    Issue 1 & 5\%        & Best programmers            \\ \hline
-    Issue 2 & 30\%       & New full-time hires         \\ \hline
-    Issue 3 & 70\%       & New co-op students on this  \\ \hline
-    Issue 4 & 90\%       & Keep on back-burner for now \\ \hline
-  \end{tabular}
-\end{table}
-
-Issues in this sample report, as shown in Table~\ref{tab:SAMPLE
-  TABLE}. Note that tables or figures are never stated as being above
-or below, as the typesetting is at liberty to place them anywhere
-meaningful.
-
-Finally, citing documents needs to be done properly too. For example,
-Bowman, Debray, and Peterson~\cite{bowman:reasoning} reason about
-different naming systems. One of the common types of citations these
-days is to items only posted on the Web such as this 2014 CMU SEI
-webinar by Dormann et al.~\cite{dormann:API}.
-
-You will find the \BibTeX{} entries needed for many papers that are
-being cited at the ACM or IEEE digital libraries, or other sources on
-the web, otherwise you can write your own versions easily and add them
-to the $*.bib$ file in the folder. There are many sample bibtex
-template files that can be used to model your own references. Please
-refer to the instructor's papers for guidance.
-
-The list of all references will be generated in the standard ACM Reference
-style using \LaTeX{}/\BibTeX{} correctly. Note that you
-need to first the following sequence to get the report
-compiled correctly:
-
-\begin{enumerate}
-  \item {\tt latex} {\em projreport}
-  \item {\tt bibtex} {\em projreport}
-  \item {\tt latex} {\em projreport}
-  \item {\tt latex} {\em projreport}
-\end{enumerate}
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% DELETE UNTIL HERE
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 
 \bibliographystyle{ACM-Reference-Format}
@@ -447,6 +577,72 @@ compiled correctly:
 \appendix
 \section{Hyperparameters, Prompt Templates, and Extended Results}
 \label{app:details}
-% Place full hyperparameter tables, prompt templates, and extra results here.
+
+\subsection{Full Hyperparameter Summary}
+\label{app:hyperparams}
+
+Table~\ref{tab:app-hyperparams} summarizes the PEFT and scratch training hyperparameters executed on the 10-GPU NVIDIA Tesla~P4 server across the \texttt{small}, \texttt{medium}, and \texttt{large} experiment tiers.
+
+\begin{table*}[tb]
+  \centering
+  \caption{Configured and executed training hyperparameters across \texttt{cloud\_financial\_\{small,medium,large\}\_v1}.}
+  \label{tab:app-hyperparams}
+  \scriptsize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{lllllll}
+    \toprule
+    Path & Tier / Preset & LoRA $(r, \alpha)$ / Arch & Steps (Epochs) & Eff.\ Batch & Learning Rate & Quantization / Precision \\
+    \midrule
+    PEFT & \texttt{small} & $r{=}8, \alpha{=}16$ & 50 (4.27--4.61) & 20 (10 GPUs) & $1\times 10^{-4}$ (cosine) & NF4 (\texttt{qwen}) / LoRA \\
+    PEFT & \texttt{medium} & $r{=}16, \alpha{=}32$ & 100 (1.68--1.82) & 20 (10 GPUs) & $1\times 10^{-4}$ (cosine) & NF4 (\texttt{qwen}) / LoRA \\
+    PEFT & \texttt{large} & $r{=}32, \alpha{=}64$ & 3,074--3,267 (1.00) & 20 (10 GPUs) & $1\times 10^{-4}$ (cosine) & NF4 (\texttt{qwen}) / LoRA \\
+    \midrule
+    Scratch & \texttt{small} (3.33M) & RoPE, RMSNorm, SwiGLU & 1,000 (368.74) & 80 (10 GPUs) & $2\times 10^{-3}$ (stepwise) & FP32 / DDP (\texttt{nccl}) \\
+    Scratch & \texttt{medium} (6.65M) & $d{=}128, L{=}1, H{=}8$ & 1,000 (36.35) & 80 (10 GPUs) & $5\times 10^{-4}$ (stepwise) & FP32 / DDP (\texttt{nccl}) \\
+    Scratch & \texttt{large} (51.46M) & $d{=}512, L{=}8, H{=}8$ & 1,000 (0.64) & 80 (10 GPUs) & $3\times 10^{-4}$ (stepwise) & FP32 / DDP (\texttt{nccl}) \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+\subsection{QA Prompt Template and Decoding Policy}
+\label{app:prompt-template}
+
+All \texttt{financial\_qa} evaluations (\texttt{financial\_amount\_v2} in \texttt{src/financial\_eval.py}) use zero-shot prompting without chat templates:
+\begin{verbatim}
+Passage:
+{context}
+
+Question: {question}
+Answer:
+\end{verbatim}
+Models decode greedily (\texttt{do\_sample=False}) with \texttt{max\_gen\_toks=48}, stopping on a newline (\texttt{\textbackslash n}) or the model's EOS token, within a shared $512$-token input context (\texttt{max\_length=512}).
+
+\subsection{Extended Error-Category Breakdown}
+\label{app:error-counts}
+
+Table~\ref{tab:app-errors} reports the complete mutually exclusive outcome counts from \texttt{qa\_analysis.json} across all $500$ held-out questions for \texttt{cloud\_financial\_large\_v1}.
+
+\begin{table*}[tb]
+  \centering
+  \caption{Full \texttt{qa\_analysis.json} error-category counts ($N=500$ questions) for \texttt{cloud\_financial\_large\_v1}.}
+  \label{tab:app-errors}
+  \small
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    Model & Mode & Correct & Formatting-Only & Wrong Amount & Malformed & Ambiguous & Empty \\
+    \midrule
+    \texttt{scratch} & Baseline & 0 & 0 & 0 & 500 & 0 & 0 \\
+    \texttt{scratch} & Adapted & 0 & 0 & 0 & 247 & 253 & 0 \\
+    \texttt{pythia} & Baseline & 79 & 61 & 175 & 77 & 0 & 108 \\
+    \texttt{pythia} & Adapted & 0 & 70 & 103 & 311 & 16 & 0 \\
+    \texttt{smollm2} & Baseline & 392 & 0 & 88 & 15 & 5 & 0 \\
+    \texttt{smollm2} & Adapted & 75 & 301 & 100 & 19 & 5 & 0 \\
+    \texttt{qwen05b} & Baseline & 442 & 1 & 34 & 19 & 4 & 0 \\
+    \texttt{qwen05b} & Adapted & 424 & 0 & 49 & 20 & 7 & 0 \\
+    \texttt{qwen} & Baseline & 93 & 346 & 43 & 18 & 0 & 0 \\
+    \texttt{qwen} & Adapted & 253 & 194 & 39 & 12 & 2 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
 
 \end{document}
